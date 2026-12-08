@@ -33,6 +33,8 @@ struct BallPhys {
     Vec3f firstLand;     // first ground contact point
     bool landed;
     float drag;          // drag multiplier (1 = batted ball, 0 = throws follow exact arcs)
+    bool outOfPlay;      // cleared a foul-territory wall / went into the stands
+    bool hitWall;        // bounced off a foul-territory wall or the backstop
 };
 
 void ball_reset(BallPhys *b, Vec3f pos);

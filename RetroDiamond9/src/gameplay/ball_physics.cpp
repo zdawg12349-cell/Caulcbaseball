@@ -6,8 +6,8 @@
 static const float kDrag = 0.00125f;      // 1/ft  (a = -k |v| v)
 static const float kBounceGrass = 0.46f;
 static const float kBounceDirt = 0.40f;
-static const float kRollGrass = 11.0f;    // ft/s^2
-static const float kRollDirt = 14.0f;
+static const float kRollGrass = 15.0f;    // ft/s^2
+static const float kRollDirt = 17.0f;
 
 float mph_to_fps(float mph) { return mph * 1.46667f; }
 float fps_to_mph(float fps) { return fps * 0.681818f; }
@@ -17,6 +17,8 @@ void ball_reset(BallPhys *b, Vec3f pos) {
     b->pos = pos;
     b->mode = BM_HELD;
     b->firstLandTime = -1;
+    b->outOfPlay = false;
+    b->hitWall = false;
 }
 
 void ball_launch(BallPhys *b, Vec3f pos, Vec3f vel) {
@@ -83,8 +85,8 @@ void ball_step(BallPhys *b, float dt) {
             bool dirt = on_dirt(b->pos);
             b->pos.y = gy + BALL_RADIUS;
             b->vel.y = -b->vel.y * (dirt ? kBounceDirt : kBounceGrass);
-            b->vel.x *= 0.82f;
-            b->vel.z *= 0.82f;
+            b->vel.x *= 0.78f;
+            b->vel.z *= 0.78f;
             if (b->vel.y < 3.0f) {
                 b->vel.y = 0;
                 b->onGround = true;
@@ -93,7 +95,7 @@ void ball_step(BallPhys *b, float dt) {
     } else {
         // rolling
         float sp = v3len2d(b->vel);
-        float dec = (on_dirt(b->pos) ? kRollDirt : kRollGrass) + 0.05f * sp;
+        float dec = (on_dirt(b->pos) ? kRollDirt : kRollGrass) + 0.12f * sp;
         if (sp <= dec * dt) {
             b->vel = v3(0, 0, 0);
         } else {
@@ -129,6 +131,31 @@ void ball_step(BallPhys *b, float dt) {
                     b->pos.x *= s;
                     b->pos.z *= s;
                     b->hitFence = true;
+                }
+            }
+        }
+        // foul-territory walls and backstop (6.5 ft high): bounce below, out of play above
+        if (!b->outOfPlay && !b->overFence && !stadium_in_play_area(b->pos) && stadium_in_play_area(prev)) {
+            Vec3f p = b->pos;
+            float ax = p.x < 0 ? -p.x : p.x;
+            bool foulSide = p.z < ax;
+            if (foulSide) {
+                if (p.y < 6.5f) {
+                    Vec3f n;
+                    float r = v3len2d(p);
+                    if ((p.z < 0 && ax <= 42.43f) || r > 330.0f) n = v3(-p.x / r, 0, -p.z / r);
+                    else n = p.x > 0 ? v3(-0.7071f, 0, 0.7071f) : v3(0.7071f, 0, 0.7071f);
+                    float vn = v3dot(b->vel, n);
+                    if (vn < 0) {
+                        b->vel = v3sub(b->vel, v3scale(n, 1.3f * vn));
+                        b->vel.x *= 0.6f;
+                        b->vel.z *= 0.6f;
+                    }
+                    b->pos.x = prev.x;
+                    b->pos.z = prev.z;
+                    b->hitWall = true;
+                } else {
+                    b->outOfPlay = true;
                 }
             }
         }

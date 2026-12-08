@@ -441,8 +441,8 @@ static void build_ground(void) {
     for (int side = -1; side <= 1; side += 2) {
         float phi = side * 45.0f * DEG2RAD;
         Vec3f e = P(stadium_fence_dist(phi), phi);
-        Vec3f perp = v3(0.18f, 0, -0.18f * side);
-        if (side < 0) perp = v3(0.18f, 0, 0.18f);
+        Vec3f perp = v3(0.24f, 0, -0.24f * side);
+        if (side < 0) perp = v3(0.24f, 0, 0.24f);
         Vec3f pts[4] = {v3sub(v3(0, 0, 0), perp), v3add(v3(0, 0, 0), perp), v3add(e, perp), v3sub(e, perp)};
         groundPoly(pts, 4, chalk);
     }
@@ -451,6 +451,13 @@ static void build_ground(void) {
         Vec3f pts[5] = {v3(0, 0.01f, 0), v3(0.708f, 0.01f, 0.708f), v3(0.708f, 0.01f, 1.417f), v3(-0.708f, 0.01f, 1.417f),
                         v3(-0.708f, 0.01f, 0.708f)};
         groundPoly(pts, 5, chalk);
+    }
+    // 12. base bags (15-inch squares, rotated 45 degrees so they sit square to the baselines)
+    for (int b = 1; b <= 3; b++) {
+        Vec3f c = kBasePos[b];
+        float h = 0.88f;
+        Vec3f pts[4] = {v3(c.x, 0.02f, c.z - h), v3(c.x + h, 0.02f, c.z), v3(c.x, 0.02f, c.z + h), v3(c.x - h, 0.02f, c.z)};
+        groundPoly(pts, 4, rgb565(250, 250, 250));
     }
     mesh_end(0);
     s_groundMesh = s_nm - 1;
