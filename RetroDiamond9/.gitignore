@@ -1,0 +1,8 @@
+build/
+*.o
+*.elf
+*.zehn
+*.ppm
+/rd9_host
+/rd9_tests
+__pycache__/

@@ -1,0 +1,422 @@
+# RETRO DIAMOND 9 - keyframe animation clips
+#
+# Joint lines:  <joint> <pitch> <yaw> <roll>   (degrees, relative to the parent joint)
+#   pitch +  : tips the bone's +y toward +z  (a hanging arm/leg swings BACK; spine leans FORWARD)
+#   yaw   +  : turns toward +x (the player's right)
+#   roll  +  : tips +y toward -x  (a hanging RIGHT arm lifts outward; use - for the left arm)
+#   knee +   : bends the shin back;  elbow - : bends the forearm forward/up
+# rooty <feet>: extra height (jumps). Crouches are handled automatically: feet are
+# always grounded by the engine.
+# Unlisted joints keep their value from the previous key ("from=CLIP" starts a clip
+# from another clip's first key). event= marks the release/contact moment.
+# Clip order must match enum AnimClip in src/animation/animation.h.
+
+clip IDLE duration=2.0 loop=1
+key 0.0
+  lsho 0 0 -7
+  rsho 0 0 7
+  lelb -12
+  relb -12
+  lhip 0 0 -3
+  rhip 0 0 3
+key 1.0
+  spine 3
+  lsho 3 0 -9
+  rsho 3 0 9
+
+clip READY duration=1.0 loop=1
+key 0.0
+  spine 38
+  neck -34
+  lhip -50 0 -12
+  rhip -50 0 12
+  lknee 78
+  rknee 78
+  lsho -58 10 -12
+  rsho -48 -10 12
+  lelb -30
+  relb -30
+key 0.5
+  spine 34
+  lknee 70
+  rknee 70
+  lhip -45 0 -12
+  rhip -45 0 12
+
+clip BAT_STANCE duration=1.4 loop=1
+key 0.0
+  root 0 -10 0
+  spine 18 18 0
+  neck 8 -72 0
+  lhip -18 0 -14
+  rhip -18 0 14
+  lknee 28
+  rknee 28
+  rsho -25 0 55
+  relb -110
+  lsho -72 52 -6
+  lelb -55
+  bat 155 0 0
+key 0.7
+  spine 18 22 0
+  bat 145 0 -8
+
+clip BAT_SWING duration=0.55 loop=0 event=0.20 from=BAT_STANCE
+key 0.0
+key 0.07
+  spine 18 30 0
+  lhip -34 0 -22
+  lknee 42
+  rsho -18 0 60
+key 0.14
+  root 0 -38 0
+  spine 15 -6 0
+  neck 10 -40 0
+  lhip -22 0 -24
+  lknee 16
+  rhip -6 0 12
+  rknee 38
+  rsho -45 0 40
+  relb -88
+  lsho -82 28 -14
+  lelb -26
+  bat 95 0 -55
+key 0.20
+  root 0 -62 0
+  spine 12 -44 0
+  neck 15 10 0
+  rhip 4 0 12
+  rknee 44
+  rsho -86 -18 14
+  relb -18
+  lsho -86 -6 -8
+  lelb -6
+  bat 10 0 -92
+key 0.31
+  root 0 -82 0
+  spine 10 -82 0
+  neck 10 30 0
+  rsho -112 -58 22
+  relb -62
+  lsho -102 -48 -38
+  lelb -72
+  bat -30 0 -120
+  rhip 12 0 16
+  rknee 52
+key 0.55
+  spine 8 -86 0
+  bat -40 0 -125
+
+clip BAT_CHECK duration=0.4 loop=0 from=BAT_STANCE
+key 0.0
+key 0.10
+  root 0 -18 0
+  spine 16 4 0
+  lhip -30 0 -22
+  lknee 30
+  rsho -30 0 48
+  relb -96
+  bat 135 0 0
+key 0.40
+  root 0 -10 0
+  spine 18 18 0
+  rsho -25 0 55
+  relb -110
+  bat 155 0 0
+
+clip PITCH duration=1.35 loop=0 event=0.95
+key 0.0
+  spine 6
+  lsho -42 32 -10
+  lelb -100
+  rsho -42 -32 10
+  relb -100
+key 0.28
+  spine 2
+  lhip 10 0 -4
+key 0.55
+  root 0 72 0
+  spine 0 8 0
+  lhip -96 0 0
+  lknee 102
+  rhip 0 0 5
+  rknee 12
+  lsho -62 42 -10
+  lelb -112
+  rsho -62 -42 10
+  relb -112
+  rooty 0.05
+key 0.78
+  root 0 62 0
+  spine -8 28 -10
+  lhip -30 0 -55
+  lknee 34
+  rhip 0 0 22
+  rknee 30
+  rsho 30 0 90
+  relb -92
+  lsho -80 0 -40
+  lelb -30
+  rooty 0
+key 0.95
+  root 0 -12 0
+  spine 36 -20 0
+  lhip -50 0 -10
+  lknee 46
+  rhip 30 0 10
+  rknee 62
+  rsho -152 0 38
+  relb -20
+  lsho -10 0 -30
+  lelb -92
+key 1.10
+  spine 55 -30 0
+  rsho -62 40 -30
+  relb -30
+  rhip -10 0 0
+  rknee 82
+  lsho 10 0 -20
+key 1.35
+  root 0 0 0
+  spine 26 0 0
+  lhip -26 0 -10
+  rhip -26 0 10
+  lknee 42
+  rknee 42
+  lsho -45 0 -10
+  lelb -40
+  rsho -40 0 10
+  relb -40
+
+clip THROW duration=0.6 loop=0 event=0.32
+key 0.0
+  spine 15
+  lsho -40 0 -10
+  lelb -60
+  rsho -40 0 10
+  relb -60
+  lhip -10 0 -6
+  rhip -10 0 6
+  lknee 20
+  rknee 20
+key 0.18
+  root 0 60 0
+  spine -5 20 0
+  rsho 20 0 90
+  relb -95
+  lsho -80 -20 -30
+  lelb -20
+  lhip -25 0 -20
+  lknee 25
+  rhip 0 0 10
+key 0.32
+  root 0 -15 0
+  spine 30 -20 0
+  rsho -140 0 40
+  relb -20
+  lsho -10 0 -20
+  lelb -90
+  lhip -40 0 -5
+  lknee 35
+  rhip 25 0 5
+  rknee 45
+key 0.6
+  spine 35 -25 0
+  rsho -50 40 -30
+  relb -30
+  rhip -5 0 5
+  rknee 50
+
+clip CATCH_HIGH duration=0.5 loop=0 event=0.2
+key 0.0
+  spine 10
+  lsho -60 0 -20
+  lelb -40
+  rsho -50 0 20
+  relb -40
+key 0.2
+  spine -5
+  neck -30
+  lsho -165 0 -10
+  lelb -10
+  rsho -125 0 20
+  relb -40
+  rooty 0.1
+key 0.5
+  neck 0
+  spine 5
+  lsho -100 0 -10
+  lelb -60
+  rsho -80 0 10
+  relb -60
+  rooty 0
+
+clip FIELD_LOW duration=0.55 loop=0 event=0.25 from=READY
+key 0.0
+key 0.25
+  spine 66
+  neck -46
+  lhip -72 0 -25
+  rhip -72 0 25
+  lknee 96
+  rknee 96
+  lsho -72 0 -5
+  lelb -10
+  rsho -60 0 10
+  relb -20
+key 0.55
+  spine 30
+  neck -20
+  lsho -50 0 -10
+  lelb -60
+  rsho -40 0 10
+  relb -70
+  lknee 45
+  rknee 45
+  lhip -30 0 -10
+  rhip -30 0 10
+
+clip CELEBRATE duration=1.0 loop=1
+key 0.0
+  lsho -168 0 -16
+  rsho -168 0 16
+  lelb -10
+  relb -10
+  lknee 32
+  rknee 32
+  lhip -16
+  rhip -16
+key 0.3
+  rooty 0.7
+  lknee 8
+  rknee 8
+  lhip 0
+  rhip 0
+  lsho -175 0 -22
+  rsho -175 0 22
+key 0.6
+  rooty 0
+  lknee 36
+  rknee 36
+  lhip -20
+  rhip -20
+
+clip CATCHER duration=1.5 loop=1
+key 0.0
+  spine 26
+  neck -24
+  lhip -105 0 -28
+  rhip -105 0 28
+  lknee 140
+  rknee 140
+  lsho -78 0 -12
+  lelb -28
+  rsho -25 0 22
+  relb -65
+key 0.75
+  spine 24
+  lsho -80 0 -12
+
+clip CATCHER_THROW duration=0.6 loop=0 event=0.35 from=CATCHER
+key 0.0
+key 0.15
+  spine 5 30 0
+  lhip -40 0 -15
+  rhip -30 0 15
+  lknee 50
+  rknee 50
+  rsho 20 0 90
+  relb -95
+  lsho -70 0 -30
+  lelb -30
+key 0.35
+  spine 30 -20 0
+  rsho -140 0 40
+  relb -20
+  lsho -10 0 -20
+  lelb -90
+  rhip 20 0 10
+  rknee 55
+key 0.6
+  spine 30 -25 0
+  rsho -50 40 -30
+  relb -30
+
+clip UMPIRE duration=2.0 loop=1
+key 0.0
+  spine 42
+  neck -36
+  lhip -42 0 -18
+  rhip -42 0 18
+  lknee 62
+  rknee 62
+  lsho -32 0 -6
+  lelb -20
+  rsho -32 0 6
+  relb -20
+key 1.0
+  spine 40
+
+clip UMP_STRIKE duration=0.8 loop=0 event=0.2
+key 0.0
+  spine 10
+  lsho 0 0 -8
+  rsho 0 0 8
+key 0.2
+  spine 0 30 0
+  rsho -90 0 62
+  relb -112
+  lsho 10 0 -10
+key 0.55
+  spine 0 32 0
+key 0.8
+  spine 0 0 0
+  rsho 0 0 8
+  relb -10
+
+clip LEADOFF duration=1.0 loop=1
+key 0.0
+  spine 26
+  neck -20
+  lhip -26 0 -18
+  rhip -26 0 18
+  lknee 42
+  rknee 42
+  lsho -22 0 -14
+  rsho -22 0 14
+  lelb -30
+  relb -30
+key 0.5
+  spine 24
+  lknee 38
+  rknee 38
+
+clip SLIDE duration=0.6 loop=0
+key 0.0
+  root -40 0 0
+  lhip -60 0 0
+  lknee 30
+  rhip -40 0 0
+  rknee 60
+key 0.25
+  root -72 0 0
+  spine -18 0 0
+  neck 30
+  lhip -82 0 0
+  lknee 8
+  rhip -62 0 0
+  rknee 72
+  lsho -158 0 -22
+  rsho -150 0 22
+key 0.6
+
+clip DEJECTED duration=1.0 loop=1
+key 0.0
+  spine 28
+  neck 34
+  lsho 12 0 -26
+  lelb -82
+  rsho 12 0 26
+  relb -82
+key 0.5
+  neck 38

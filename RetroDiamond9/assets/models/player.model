@@ -1,0 +1,51 @@
+# RETRO DIAMOND 9 - articulated player model (units: feet)
+# The model stands on y=0 and faces +z. Each part is a box rigidly attached to a joint.
+#
+# joint NAME PARENT ox oy oz          offset of the joint from its parent joint
+joint pelvis -      0.00  3.05  0.00
+joint spine  pelvis 0.00  0.28  0.00
+joint neck   spine  0.00  1.52  0.00
+joint lsho   spine -0.80  1.36  0.00
+joint lelb   lsho   0.00 -0.96  0.00
+joint rsho   spine  0.80  1.36  0.00
+joint relb   rsho   0.00 -0.96  0.00
+joint lhip   pelvis -0.30 -0.18  0.00
+joint lknee  lhip   0.00 -1.38  0.00
+joint rhip   pelvis 0.30 -0.18  0.00
+joint rknee  rhip   0.00 -1.38  0.00
+joint lhand  lelb   0.00 -0.88  0.00
+joint rhand  relb   0.00 -0.88  0.00
+joint bat    rhand  0.00  0.00  0.00
+
+# part NAME JOINT MATERIAL LODMASK  cx cy cz  hx hy hz
+#   LODMASK: 1 = near model, 2 = mid-distance model, 4 = far model
+part pelvis   pelvis pants  3   0.00  0.02  0.00   0.52 0.30 0.30
+part belt     pelvis accent 1   0.00  0.30  0.00   0.54 0.05 0.32
+part torso    spine  jersey 3   0.00  0.74  0.00   0.60 0.74 0.33
+part number   spine  accent 1   0.00  0.86 -0.34   0.26 0.28 0.02
+part torsoFar spine  jersey 4   0.00  0.55  0.00   0.62 0.98 0.34
+part head     neck   skin   7   0.00  0.36  0.02   0.29 0.32 0.29
+part cap      neck   cap    7   0.00  0.66  0.00   0.32 0.11 0.32
+part brim     neck   cap    1   0.00  0.57  0.38   0.25 0.03 0.18
+part helmet   neck   helmet 7   0.00  0.60 -0.02   0.36 0.22 0.37
+part flap     neck   helmet 1   0.00  0.36 -0.02   0.37 0.14 0.20
+part mask     neck   gear   1   0.00  0.34  0.32   0.26 0.30 0.04
+part uarmL    lsho   jersey 3   0.00 -0.46  0.00   0.16 0.50 0.16
+part uarmR    rsho   jersey 3   0.00 -0.46  0.00   0.16 0.50 0.16
+part armFarL  lsho   jersey 4   0.00 -0.85  0.00   0.17 0.86 0.17
+part armFarR  rsho   jersey 4   0.00 -0.85  0.00   0.17 0.86 0.17
+part farmL    lelb   skin   3   0.00 -0.40  0.00   0.13 0.42 0.13
+part farmR    relb   skin   3   0.00 -0.40  0.00   0.13 0.42 0.13
+part handL    lhand  skin   1   0.00 -0.06  0.00   0.12 0.12 0.12
+part handR    rhand  skin   1   0.00 -0.06  0.00   0.12 0.12 0.12
+part glove    lhand  glove  3   0.00 -0.12  0.07   0.23 0.28 0.10
+part chestpad spine  gear   1   0.00  0.78  0.35   0.50 0.62 0.04
+part thighL   lhip   pants  3   0.00 -0.68  0.00   0.21 0.70 0.23
+part thighR   rhip   pants  3   0.00 -0.68  0.00   0.21 0.70 0.23
+part legFarL  lhip   pants  4   0.00 -1.40  0.00   0.22 1.42 0.24
+part legFarR  rhip   pants  4   0.00 -1.40  0.00   0.22 1.42 0.24
+part shinL    lknee  accent 3   0.00 -0.60  0.00   0.17 0.62 0.19
+part shinR    rknee  accent 3   0.00 -0.60  0.00   0.17 0.62 0.19
+part shoeL    lknee  shoe   3   0.00 -1.30  0.12   0.18 0.11 0.30
+part shoeR    rknee  shoe   3   0.00 -1.30  0.12   0.18 0.11 0.30
+part bat      bat    bat    3   0.00  1.30  0.00   0.09 1.35 0.09

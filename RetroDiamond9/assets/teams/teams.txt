@@ -1,0 +1,157 @@
+# RETRO DIAMOND 9 - teams and rosters (fictional).
+# Edit freely, then run: python3 tools/asset_converter.py
+#
+# batter  POS "Name" B=R|L|S T=R|L con pow spd eye fld arm skin (1..99, skin 0..3)
+# pitcher SP|RP "Name" T=R|L vel ctl mov sta fld arm skin
+
+team COP
+name Comets
+city Copperton
+motto Light up the sky
+style power
+colors jersey=#F08020 pants=#F4F4F4 cap=#1A2A5A accent=#1A2A5A
+batter CF "Emmet Zephyr" B=L T=R con=56 pow=63 spd=63 eye=49 fld=79 arm=50 skin=3
+batter SS "Arlo Fernsby" B=L T=R con=65 pow=60 spd=83 eye=61 fld=77 arm=50 skin=0
+batter 2B "Bo Rivermill" B=L T=R con=63 pow=73 spd=55 eye=70 fld=78 arm=45 skin=2
+batter 1B "Duke Barnstorm" B=R T=R con=60 pow=70 spd=67 eye=42 fld=66 arm=59 skin=0
+batter 3B "Ike Kingsley" B=L T=R con=59 pow=77 spd=49 eye=48 fld=63 arm=59 skin=0
+batter LF "Jax Longshore" B=L T=R con=43 pow=63 spd=46 eye=53 fld=63 arm=59 skin=0
+batter RF "Benji Bramblett" B=S T=R con=66 pow=68 spd=49 eye=51 fld=55 arm=98 skin=1
+batter C "Walt Hightower" B=L T=R con=53 pow=68 spd=37 eye=37 fld=46 arm=64 skin=2
+batter P "(pitcher)" B=R T=R con=20 pow=42 spd=62 eye=53 fld=74 arm=58 skin=0   # pitcher bats
+pitcher SP "Gus Juniper" T=R vel=64 ctl=67 mov=56 sta=81 fld=59 arm=74 skin=0
+pitcher RP "Pip Marrow" T=L vel=82 ctl=60 mov=62 sta=31 fld=59 arm=74 skin=0
+pitcher RP "Mack Yarrow" T=R vel=63 ctl=61 mov=67 sta=38 fld=59 arm=74 skin=1
+
+team BAY
+name Gulls
+city Bayport
+motto Rule the harbor
+style pitching
+colors jersey=#00969F pants=#D8DCE0 cap=#123C50 accent=#F0C83C
+batter CF "Ace Gravelle" B=L T=R con=62 pow=49 spd=75 eye=55 fld=73 arm=57 skin=2
+batter SS "Cy Eastlake" B=R T=R con=60 pow=54 spd=65 eye=75 fld=64 arm=46 skin=1
+batter 2B "Percy Hollins" B=L T=R con=55 pow=48 spd=31 eye=65 fld=71 arm=68 skin=2
+batter 1B "Ace Moondale" B=L T=R con=61 pow=68 spd=39 eye=51 fld=53 arm=51 skin=1
+batter 3B "Eli Saltmarsh" B=R T=R con=47 pow=68 spd=41 eye=51 fld=44 arm=60 skin=0
+batter LF "Nico Kingsley" B=L T=L con=46 pow=45 spd=43 eye=55 fld=43 arm=52 skin=2
+batter RF "Wes Orchard" B=L T=R con=62 pow=55 spd=56 eye=55 fld=53 arm=64 skin=0
+batter C "Cal Pemberton" B=L T=R con=35 pow=62 spd=40 eye=69 fld=54 arm=50 skin=0
+batter P "(pitcher)" B=R T=R con=20 pow=20 spd=40 eye=54 fld=61 arm=67 skin=0   # pitcher bats
+pitcher SP "Vic Fairbanks" T=L vel=59 ctl=71 mov=60 sta=78 fld=57 arm=72 skin=2
+pitcher RP "Ike Gallowmere" T=L vel=91 ctl=64 mov=41 sta=28 fld=57 arm=72 skin=2
+pitcher RP "Dex Hightower" T=R vel=67 ctl=54 mov=78 sta=55 fld=57 arm=72 skin=0
+
+team RED
+name Lumberjacks
+city Redwood
+motto Timber!
+style slugging
+colors jersey=#1E6E3C pants=#E6DCB8 cap=#6E4628 accent=#6E4628
+batter CF "Buck Gallowmere" B=R T=L con=49 pow=61 spd=70 eye=58 fld=57 arm=52 skin=3
+batter SS "Tad Cranewell" B=R T=R con=64 pow=53 spd=79 eye=41 fld=64 arm=56 skin=1
+batter 2B "Gus Brickfield" B=S T=R con=71 pow=71 spd=72 eye=39 fld=77 arm=37 skin=2
+batter 1B "Tad Foxworth" B=R T=R con=46 pow=78 spd=38 eye=61 fld=69 arm=39 skin=3
+batter 3B "Lefty Brickfield" B=R T=R con=46 pow=65 spd=38 eye=53 fld=48 arm=68 skin=1
+batter LF "Vance Zephyr" B=S T=R con=54 pow=70 spd=74 eye=38 fld=76 arm=67 skin=3
+batter RF "Hoss Inkwell" B=L T=R con=55 pow=73 spd=50 eye=53 fld=45 arm=59 skin=0
+batter C "Finn Jumpwell" B=R T=R con=43 pow=54 spd=43 eye=48 fld=59 arm=91 skin=2
+batter P "(pitcher)" B=R T=R con=28 pow=40 spd=61 eye=25 fld=50 arm=45 skin=0   # pitcher bats
+pitcher SP "Arlo Marrow" T=R vel=65 ctl=65 mov=50 sta=83 fld=56 arm=71 skin=1
+pitcher RP "Buck Rivermill" T=R vel=67 ctl=40 mov=57 sta=44 fld=56 arm=71 skin=3
+pitcher RP "Sid Jumpwell" T=R vel=50 ctl=53 mov=33 sta=50 fld=56 arm=71 skin=3
+
+team NEO
+name Volts
+city Neon Valley
+motto Fast and bright
+style speed
+colors jersey=#FADC28 pants=#5A288C cap=#5A288C accent=#202020
+batter CF "Flint Ironsides" B=S T=R con=62 pow=31 spd=76 eye=58 fld=52 arm=46 skin=2
+batter SS "Mack Dashmore" B=R T=R con=65 pow=48 spd=85 eye=46 fld=66 arm=67 skin=2
+batter 2B "Mack Gallowmere" B=S T=R con=56 pow=59 spd=62 eye=42 fld=50 arm=55 skin=1
+batter 1B "Vance Kingsley" B=R T=R con=63 pow=58 spd=39 eye=65 fld=57 arm=26 skin=2
+batter 3B "Vic Stonebrook" B=R T=R con=47 pow=33 spd=56 eye=53 fld=61 arm=52 skin=1
+batter LF "Jax Redfern" B=L T=R con=52 pow=55 spd=80 eye=58 fld=54 arm=63 skin=1
+batter RF "Cal Bramblett" B=R T=L con=46 pow=30 spd=70 eye=46 fld=55 arm=41 skin=1
+batter C "Kit Quickstep" B=S T=R con=46 pow=51 spd=55 eye=66 fld=51 arm=59 skin=2
+batter P "(pitcher)" B=R T=R con=20 pow=34 spd=61 eye=41 fld=69 arm=52 skin=0   # pitcher bats
+pitcher SP "Quin Thistlewood" T=L vel=59 ctl=52 mov=58 sta=74 fld=55 arm=70 skin=2
+pitcher RP "Sal Whitlock" T=R vel=63 ctl=60 mov=40 sta=26 fld=55 arm=70 skin=2
+pitcher RP "Finn Dashmore" T=L vel=58 ctl=52 mov=52 sta=36 fld=55 arm=70 skin=1
+
+team GRA
+name Goats
+city Granite Peak
+motto Climb every pitch
+style defense
+colors jersey=#A0A0AA pants=#3C3C46 cap=#821E32 accent=#821E32
+batter CF "Abe Tumbleweed" B=R T=R con=67 pow=42 spd=60 eye=52 fld=71 arm=63 skin=1
+batter SS "Flint Stonebrook" B=R T=R con=66 pow=30 spd=42 eye=47 fld=95 arm=63 skin=2
+batter 2B "Vance Oakhurst" B=L T=R con=33 pow=72 spd=29 eye=56 fld=79 arm=60 skin=3
+batter 1B "Hoss Wildgoose" B=R T=R con=55 pow=72 spd=70 eye=58 fld=44 arm=71 skin=2
+batter 3B "Gabe Kettleby" B=S T=R con=54 pow=61 spd=32 eye=53 fld=86 arm=58 skin=0
+batter LF "Abe Redfern" B=R T=R con=54 pow=63 spd=33 eye=48 fld=73 arm=57 skin=1
+batter RF "Sid Saltmarsh" B=R T=R con=56 pow=45 spd=39 eye=48 fld=69 arm=59 skin=3
+batter C "Lefty Ravenhill" B=R T=R con=49 pow=28 spd=66 eye=42 fld=45 arm=66 skin=3
+batter P "(pitcher)" B=R T=R con=29 pow=20 spd=42 eye=32 fld=55 arm=72 skin=0   # pitcher bats
+pitcher SP "Hank Marrow" T=R vel=36 ctl=35 mov=44 sta=79 fld=54 arm=69 skin=0
+pitcher RP "Quin Clearwater" T=R vel=59 ctl=44 mov=38 sta=32 fld=54 arm=69 skin=1
+pitcher RP "Floyd Yarrow" T=L vel=59 ctl=70 mov=46 sta=51 fld=54 arm=69 skin=2
+
+team SUN
+name Surfers
+city Sunset Coast
+motto Ride the wave
+style contact
+colors jersey=#5AB4F0 pants=#FAFAFA cap=#FA6E5A accent=#FA6E5A
+batter CF "Bo Gravelle" B=R T=R con=86 pow=48 spd=80 eye=56 fld=75 arm=62 skin=3
+batter SS "Wes Redfern" B=R T=R con=80 pow=44 spd=50 eye=64 fld=62 arm=56 skin=0
+batter 2B "Dex Eastlake" B=R T=R con=66 pow=61 spd=54 eye=41 fld=63 arm=66 skin=1
+batter 1B "Oz Moondale" B=R T=R con=71 pow=67 spd=52 eye=57 fld=58 arm=37 skin=1
+batter 3B "Quin Rivermill" B=L T=R con=58 pow=64 spd=31 eye=67 fld=56 arm=72 skin=1
+batter LF "Arlo Bramblett" B=R T=L con=65 pow=42 spd=69 eye=61 fld=64 arm=64 skin=2
+batter RF "Flint Yarrow" B=R T=R con=71 pow=56 spd=57 eye=51 fld=60 arm=63 skin=1
+batter C "Zeke Embers" B=R T=R con=53 pow=31 spd=37 eye=58 fld=44 arm=69 skin=2
+batter P "(pitcher)" B=R T=R con=42 pow=20 spd=57 eye=73 fld=62 arm=60 skin=0   # pitcher bats
+pitcher SP "Benji Wildgoose" T=R vel=57 ctl=52 mov=75 sta=86 fld=58 arm=73 skin=2
+pitcher RP "Jax Jumpwell" T=R vel=57 ctl=52 mov=51 sta=43 fld=58 arm=73 skin=3
+pitcher RP "Hank Halloway" T=R vel=64 ctl=57 mov=61 sta=39 fld=58 arm=73 skin=1
+
+team IRN
+name Anchors
+city Iron Bay
+motto Hold the line
+style balanced
+colors jersey=#1E285A pants=#B4B4BE cap=#C82828 accent=#C8A040
+batter CF "Gabe Brickfield" B=R T=R con=68 pow=53 spd=79 eye=53 fld=67 arm=55 skin=0
+batter SS "Hoss Nettlefield" B=R T=R con=63 pow=23 spd=63 eye=69 fld=65 arm=58 skin=1
+batter 2B "Otis Whitlock" B=L T=R con=64 pow=70 spd=44 eye=61 fld=59 arm=40 skin=0
+batter 1B "Ezra Valemont" B=L T=L con=64 pow=54 spd=44 eye=67 fld=60 arm=56 skin=0
+batter 3B "Walt Vickery" B=L T=R con=80 pow=57 spd=39 eye=50 fld=50 arm=59 skin=0
+batter LF "Otis Hollins" B=S T=R con=77 pow=80 spd=43 eye=42 fld=48 arm=57 skin=1
+batter RF "Dutch Longshore" B=R T=R con=68 pow=89 spd=39 eye=56 fld=61 arm=75 skin=2
+batter C "Quin Hightower" B=R T=R con=46 pow=49 spd=41 eye=53 fld=42 arm=83 skin=2
+batter P "(pitcher)" B=R T=R con=26 pow=33 spd=47 eye=43 fld=56 arm=64 skin=0   # pitcher bats
+pitcher SP "Otis Embers" T=R vel=55 ctl=61 mov=69 sta=67 fld=57 arm=72 skin=3
+pitcher RP "Dutch Valemont" T=R vel=72 ctl=55 mov=44 sta=52 fld=57 arm=72 skin=1
+pitcher RP "Flint Oakhurst" T=L vel=65 ctl=35 mov=55 sta=60 fld=57 arm=72 skin=0
+
+team PRA
+name Twisters
+city Prairie City
+motto Spin them around
+style speed_pitch
+colors jersey=#6E3CAA pants=#F8F8F8 cap=#1E1E1E accent=#C8C8D2
+batter CF "Kip Coppersmith" B=R T=R con=69 pow=37 spd=72 eye=50 fld=52 arm=49 skin=1
+batter SS "Benji Coppersmith" B=L T=R con=68 pow=36 spd=68 eye=53 fld=58 arm=49 skin=2
+batter 2B "Percy Ravenhill" B=L T=R con=51 pow=47 spd=53 eye=54 fld=90 arm=42 skin=0
+batter 1B "Zeke Redfern" B=R T=L con=51 pow=67 spd=40 eye=30 fld=60 arm=47 skin=0
+batter 3B "Wes Underhill" B=R T=R con=60 pow=56 spd=43 eye=44 fld=47 arm=57 skin=3
+batter LF "Gus Fernsby" B=R T=R con=44 pow=36 spd=60 eye=51 fld=52 arm=31 skin=1
+batter RF "Hank Inkwell" B=L T=R con=35 pow=31 spd=51 eye=37 fld=36 arm=48 skin=1
+batter C "Bo Oakhurst" B=L T=R con=47 pow=36 spd=51 eye=46 fld=53 arm=74 skin=0
+batter P "(pitcher)" B=R T=R con=27 pow=24 spd=70 eye=53 fld=55 arm=31 skin=0   # pitcher bats
+pitcher SP "Teddy Quarry" T=R vel=57 ctl=65 mov=58 sta=78 fld=53 arm=68 skin=0
+pitcher RP "Floyd Hatcher" T=L vel=71 ctl=58 mov=53 sta=51 fld=53 arm=68 skin=3
+pitcher RP "Arlo Pebbleton" T=L vel=67 ctl=46 mov=34 sta=46 fld=53 arm=68 skin=1
