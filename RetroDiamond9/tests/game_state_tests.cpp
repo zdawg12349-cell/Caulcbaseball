@@ -6,6 +6,9 @@
 #include "gameplay/game_state.h"
 #include "platform/input.h"
 #include "platform/nspire_platform.h"
+#include "engine/renderer.h"
+#include "entities/stadium.h"
+#include <stdio.h>
 #include <string.h>
 
 static const long kMaxSteps = 60L * 60 * 120;   // 2 simulated hours: far beyond any real game
@@ -388,4 +391,123 @@ TEST(game_control_option_field_relative_arrows_complete_game) {
     CHECK(game_over());
     CHECK(steps < kMaxSteps);
     CHECK_EQ(w.timeouts, 0);
+}
+
+// ---------------------------------------------------------------- outs and runners on screen
+// Every out on the bases must come from a real fielding play, checked at the
+// step it happens: a fly caught before it landed (batter), or a fielder
+// holding the ball at the bag a forced runner is going to, on the runner
+// (tag), or at the base a runner had to retouch.
+struct OutAudit {
+    int outs, earned, batterOuts;
+    int prevState[MAX_RUNNERS];
+};
+
+static void audit_outs(OutAudit *a) {
+    for (int i = 0; i < MAX_RUNNERS; i++) {
+        const Runner *r = &g.run[i];
+        if (a->prevState[i] == RS_ACTIVE && r->state == RS_OUT) {
+            a->outs++;
+            if (i == 0) a->batterOuts++;
+            bool ok = (i == 0 && g.caughtFly);
+            if (g.holder >= 0) {
+                Vec3f h = g.f[g.holder].ent.pos;
+                const float slack = 1.5f;   // the fielder may move a step after the out
+                if (v3dist2d(h, kBasePos[(r->startBase + 1) & 3]) <= 2.8f + slack && r->path < r->startBase + 1.0f)
+                    ok = true;   // force
+                if (v3dist2d(h, runner_path_pos(r->path)) <= 3.2f + slack) ok = true;   // tag
+                if (v3dist2d(h, kBasePos[r->startBase & 3]) <= 2.8f + slack) ok = true;  // retouch appeal
+            }
+            if (ok) a->earned++;
+        }
+        a->prevState[i] = r->state;
+    }
+}
+
+TEST(game_outs_only_from_catches_tags_and_throws) {
+    test_engine_init();
+    // home run derby: nothing is an out unless the fielders make the play
+    GameConfig c = cfg_for(MODE_HR_DERBY, 0, 1, DIFF_NORMAL, 4321);
+    c.batterSlot = 3;
+    c.derbyOuts = 6;
+    game_init(&c);
+    s_prevMask = 0;
+    OutAudit a;
+    memset(&a, 0, sizeof(a));
+    int livePlays = 0, prevPhase = g.phase, misses = 0;
+    for (long s = 0; s < 60L * 60 * 30 && !(g.modeDone && g.phase == PH_GAME_OVER); s++) {
+        uint32_t m = bot_input(false);
+        input_host_set(m);
+        input_poll();
+        int outsBefore = g.prac.derbyOuts;
+        game_step(SIM_DT);
+        input_end_step();
+        s_prevMask = m;
+        audit_outs(&a);
+        if (g.phase == PH_LIVE && prevPhase != PH_LIVE) livePlays++;
+        if (prevPhase == PH_PITCH && g.phase == PH_PITCH_END && g.lastPitchSwing) {
+            misses++;
+            CHECK_EQ(g.prac.derbyOuts, outsBefore);   // a miss is not an out
+        }
+        prevPhase = g.phase;
+    }
+    input_host_set(0);
+    CHECK(g.modeDone);
+    CHECK(livePlays > 6);
+    CHECK_EQ(g.prac.derbyOuts, 6);
+    CHECK_EQ(a.batterOuts, 6);          // each derby out is the batter really put out
+    CHECK_EQ(a.earned, a.outs);
+    printf("[derby: %d plays, %d outs, %d HR, %d safe, %d misses] ", livePlays, a.outs, g.prac.derbyHR, g.prac.hits - g.prac.derbyHR,
+           misses);
+
+    // a CPU exhibition game: every out on the bases, all game long
+    GameConfig e = cfg_for(MODE_EXHIBITION, 3, 5, DIFF_NORMAL, 8080);
+    input_host_set(0);
+    game_init(&e);
+    memset(&a, 0, sizeof(a));
+    for (long s = 0; s < kMaxSteps && !game_over(); s++) {
+        input_poll();
+        game_step(SIM_DT);
+        input_end_step();
+        audit_outs(&a);
+    }
+    CHECK(game_over());
+    CHECK(a.outs > 20);
+    CHECK_EQ(a.earned, a.outs);
+    printf("[game: %d outs on the bases] ", a.outs);
+}
+
+// During a ball in play the camera keeps every runner on screen (after it has
+// had a moment to move there from the batting view).
+TEST(game_play_camera_keeps_runners_on_screen) {
+    test_engine_init();
+    static uint16_t col[320 * 240];
+    static int32_t dep[320 * 240];
+    RenderTarget rt = {col, dep, 320, 240};
+    GameConfig e = cfg_for(MODE_EXHIBITION, 1, 6, DIFF_NORMAL, 6060);
+    input_host_set(0);
+    game_init(&e);
+    long checked = 0, onScreen = 0;
+    float liveFor = 0;
+    for (long s = 0; s < kMaxSteps && !game_over(); s++) {
+        input_poll();
+        game_step(SIM_DT);
+        input_end_step();
+        liveFor = g.phase == PH_LIVE ? liveFor + SIM_DT : 0.0f;
+        if (liveFor < 1.0f || g.homeRun || g.camMode != CAM_AUTO) continue;
+        r_begin(&g.cam, &rt);
+        for (int i = 0; i < MAX_RUNNERS; i++) {
+            const Runner *r = &g.run[i];
+            if (r->state != RS_ACTIVE) continue;
+            checked++;
+            int x, y;
+            if (r->ent.visible && r_project(v3add(r->ent.pos, v3(0, 3.0f, 0)), &x, &y) && x >= 0 && x < 320 && y >= 0 &&
+                y < 240)
+                onScreen++;
+        }
+    }
+    CHECK(game_over());
+    CHECK(checked > 1000);
+    printf("[%ld of %ld runner frames on screen] ", onScreen, checked);
+    CHECK(onScreen * 100 >= checked * 99);
 }

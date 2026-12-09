@@ -5,7 +5,9 @@ A retro 3D baseball game for the **TI-Nspire CX II** graphing calculator.
 ![Batting view](docs/screenshots/04_batting_view.png)
 
 **Gameplay video:** [docs/gameplay.mp4](docs/gameplay.mp4) (2 min 11 s,
-recorded from the game itself with `make video`)
+recorded from the game itself with `make video`). It was recorded before the
+play camera, the OUT/SAFE calls and the derby rule change described below, so
+it still shows the old ball-following camera and derby outs on dropped balls.
 
 Play full nine-inning games against the computer. You pitch, bat, field and run
 the bases. Everything is drawn by a small software 3D renderer written for the
@@ -56,8 +58,8 @@ automatically. You cannot open them as documents; leave them where they are.
 | Mode | What it is |
 |---|---|
 | **PLAY BALL** (Exhibition) | Full game, 9 innings (or 3/5/7), extra innings on a tie. Control the home team, the away team, both (two players, one calculator) or none (watch the CPU). |
-| **HOME RUN DERBY** | Pick a hitter. Every swing that isn't a home run is an out; hit as many homers as you can before running out (3–15 outs). Your best total is saved. |
-| **BATTING PRACTICE** | Endless pitches from a CPU pitcher. Shows exit velocity, launch angle and distance for every ball you hit. |
+| **HOME RUN DERBY** | Pick a hitter and hit as many homers as you can before you make 3–15 outs (your choice). Every ball in play is played out by the fielders and you run it out: you're only out if a fly is caught, you're tagged, or the throw beats you to the base. Misses and fouls don't count. Your best total is saved. |
+| **BATTING PRACTICE** | Endless pitches from a CPU pitcher. Every ball in play is fielded and run out like in a game. Shows exit velocity, launch angle and distance for every ball you hit. |
 | **PITCHING PRACTICE** | Pick one of your pitchers and work against CPU hitters. Counts, strikeouts, walks and hits are tracked. |
 
 The main menu also has **TEAMS** (rosters and ratings), **SETTINGS**,
@@ -125,14 +127,28 @@ crosses the green zone. Each pitch type differs:
 Pitchers tire as their pitch count rises. Speed drops and control gets worse.
 Use **BULLPEN** in the pause menu to bring in a reliever.
 
-**Fielding.** When the ball is hit, the camera follows it and the best-placed
-fielder is selected automatically (marked with a ring). For fly balls, a
-yellow and red target shows where the ball will land. Catch the ball, then
-throw with **1**/**2**/**3**/**4** (or **enter** for the smart choice).
-Force outs, tag outs and caught flies are all judged from real positions:
-- A force needs a fielder holding the ball on the base before the runner arrives.
-- A tag needs a fielder with the ball close to a runner who is off base.
-- A fly caught before it bounces puts the batter out, and runners must tag up.
+**Fielding.** When the ball is hit, the camera pulls back far enough to keep
+the ball and every runner in the picture, so you can always see who is
+running and where. Runners who are too small to make out get an arrow in
+their team's color above their head. The best-placed fielder is selected
+automatically (marked with a ring). For fly balls, a yellow and red target
+shows where the ball will land. Catch the ball, then throw with
+**1**/**2**/**3**/**4** (or **enter** for the smart choice).
+
+**Outs.** On a ball in play there are only three ways to be put out, and all
+are judged from real positions:
+- **Caught:** a fly caught before it bounces puts the batter out, and runners
+  must tag up.
+- **Thrown out (force):** a fielder picks the ball up anywhere, infield or
+  outfield, and gets it to a base, carried or thrown, before a forced runner
+  arrives. A *ground out* is this play at first base: the ball is hit on the
+  ground, fielded and thrown to first ahead of the batter.
+- **Tagged:** a fielder holding the ball touches a runner who is off base.
+
+Everything else is safe: a ball that drops in, a throw that arrives late, a
+runner who beats the tag. Each close play at a base shows **OUT!** or
+**SAFE!** on the spot. In a game, three strikes is also an out, as in real
+baseball.
 
 **Winning.** After nine innings the team with more runs wins. A tie goes to
 extra innings. If the home team is ahead after the top of the ninth, the
@@ -261,7 +277,7 @@ The host build (`make host`, `make test`) needs only `g++` and `make`.
 make test
 ```
 
-The suite has 64 tests with 1,397 checks, in `tests/`:
+The suite has 66 tests with 1,409 checks, in `tests/`:
 - **Rules** (`baseball_rules_tests.cpp`): count, walks with correct force
   logic, bases-loaded walks, strikeouts, fouls with two strikes, three-out
   half changes, the lineup cycle, end-of-game logic (home leads after the top
@@ -281,6 +297,10 @@ The suite has 64 tests with 1,397 checks, in `tests/`:
     input layer, for one side and for both sides
   - Home Run Derby, batting and pitching practice, restart, rosters, the
     control options
+  - every out in a derby and in a full CPU game happens on a caught fly, a
+    tag or a fielder holding the ball on the base (checked at the exact step
+    the out is recorded); misses and fouls never cost a derby out
+  - during live play the camera keeps every runner on screen
 - **Save** (`save_tests.cpp`): CRC-32 check value, round trip, every
   single-byte corruption detected, version/magic checks, range sanitizing,
   alternating slots, falling back to the older slot when the newest is

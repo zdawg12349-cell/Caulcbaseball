@@ -164,6 +164,12 @@ void runners_record_out(int ri, bool force) {
     if (r->state != RS_ACTIVE) return;
     r->state = RS_OUT;
     r->ent.visible = false;
+    // the call goes where the out was made: the catch for a fly ball,
+    // otherwise the runner (tag) or the bag (force)
+    Vec3f at = runner_path_pos(r->path);
+    if (ri == 0 && g.caughtFly && g.holder >= 0) at = g.f[g.holder].ent.pos;
+    else if (force) at = kBasePos[(r->startBase + 1) & 3];
+    game_add_call(at, true);
     g.outsThisPlay++;
     bool batterBeforeFirst = (ri == 0 && !r->reachedFirst);
     if (ri == 0) {
@@ -231,8 +237,22 @@ bool runners_all_stopped(void) {
     return true;
 }
 
+// A base is contested when the ball is on its way there or a fielder has it
+// (or is about to) near the bag: reaching it then gets a SAFE call.
+static bool base_contested(int k) {
+    if (g.phase != PH_LIVE) return false;
+    Vec3f bp = kBasePos[k & 3];
+    if (g.ballState == BS_THROWN && (g.throwBase & 3) == (k & 3)) return true;
+    if (g.holder >= 0 && v3dist2d(g.f[g.holder].ent.pos, bp) < 30.0f) return true;
+    if ((g.ballState == BS_LOOSE || (g.ballState == BS_BATTED && !g.airborneSinceContact)) &&
+        v3dist2d(g.ball.pos, bp) < 30.0f)
+        return true;
+    return false;
+}
+
 static void touch_base(int ri, int k) {
     Runner *r = &g.run[ri];
+    if (k > r->lastSafe && !r->mustRetouch && base_contested(k)) game_add_call(kBasePos[k & 3], false);
     if (k == 1 && ri == 0) r->reachedFirst = true;
     if (!r->mustRetouch && k > r->lastSafe) r->lastSafe = k;
     if (r->forced && k >= r->startBase + 1) r->forced = false;

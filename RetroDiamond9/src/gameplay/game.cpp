@@ -44,6 +44,20 @@ void game_set_banner(const char *a, const char *b, float t) {
     g.bannerTime = t;
 }
 
+void game_add_call(Vec3f pos, bool out) {
+    int slot = 0;
+    for (int i = 0; i < 4; i++) {
+        if (g.calls[i].time <= 0.0f) {
+            slot = i;
+            break;
+        }
+        if (g.calls[i].time < g.calls[slot].time) slot = i;   // replace the oldest
+    }
+    g.calls[slot].pos = pos;
+    g.calls[slot].time = 1.6f;
+    g.calls[slot].out = out;
+}
+
 static void set_feedback(const char *s) {
     strncpy(g.feedback, s, sizeof(g.feedback) - 1);
     g.feedback[sizeof(g.feedback) - 1] = 0;
@@ -161,6 +175,10 @@ bool game_over(void) { return g.phase == PH_GAME_OVER || g.modeDone; }
 
 // ---------------------------------------------------------------- next batter / half
 static void after_plate_appearance(void) {
+    if (g.cfg.mode == MODE_HR_DERBY || g.cfg.mode == MODE_BAT_PRACTICE) {
+        g.rules.bases[0] = g.rules.bases[1] = g.rules.bases[2] = -1;
+        g.rules.outs = 0;
+    }
     if (g.cfg.mode == MODE_PITCH_PRACTICE && g.rules.halfOver) {
         // practice "inning": clear and keep going
         g.rules.halfOver = false;
@@ -258,6 +276,8 @@ static void start_live(Vec3f at, Vec3f vel) {
     g.launchDeg = g.swing.launchDeg;
     g.sprayDeg = g.swing.sprayDeg;
     g.hrDistance = carry_distance(at, vel);
+    for (int i = 0; i < 4; i++) g.calls[i].time = 0.0f;
+    g.playCamD = 0.0f;
     fielding_on_contact();
     runners_on_contact(g.interceptAir);
     g.batter.visible = false;
@@ -427,14 +447,14 @@ static void end_play(void) {
         pr->contacts++;
         if (hit) pr->hits++;
         if (g.homeRun) pr->homers++;
-        if (!hit) pr->outs++;
+        if (g.batterOut) pr->outs++;
         if (g.exitMph > pr->bestExit) pr->bestExit = g.exitMph;
         if (g.homeRun && g.hrDistance > pr->longest) pr->longest = g.hrDistance;
     }
     if (g.cfg.mode == MODE_PITCH_PRACTICE && hit) pr->hitsAllowed++;
     if (g.cfg.mode == MODE_HR_DERBY) {
         if (g.homeRun) pr->derbyHR++;
-        else pr->derbyOuts++;
+        else if (g.batterOut) pr->derbyOuts++;   // caught, tagged or thrown out
         if (pr->derbyOuts >= g.cfg.derbyOuts) g.modeDone = true;
     }
 
@@ -447,6 +467,9 @@ static void end_play(void) {
     } else if (g.runsScoredPlay > 0) {
         snprintf(line2, sizeof(line2), "%d RUN%s SCORE%s", g.runsScoredPlay, g.runsScoredPlay > 1 ? "S" : "",
                  g.runsScoredPlay > 1 ? "" : "S");
+    } else if (g.cfg.mode == MODE_HR_DERBY) {
+        if (g.batterOut) snprintf(line2, sizeof(line2), "OUT %d OF %d", pr->derbyOuts, g.cfg.derbyOuts);
+        else snprintf(line2, sizeof(line2), "SAFE - NO OUT");
     } else if (g.cfg.mode != MODE_EXHIBITION) {
         snprintf(line2, sizeof(line2), "EV %d MPH  LA %d", (int)g.exitMph, (int)g.launchDeg);
     }
@@ -459,10 +482,6 @@ static void foul_ball(void) {
     g.foulBall = true;
     g.ballState = BS_DEAD;
     if (counts_rules()) rules_pitch(&g.rules, CALL_FOUL);
-    if (g.cfg.mode == MODE_HR_DERBY) {
-        g.prac.derbyOuts++;
-        if (g.prac.derbyOuts >= g.cfg.derbyOuts) g.modeDone = true;
-    }
     if (g.cfg.mode == MODE_PITCH_PRACTICE) g.prac.strikes++;
     g.playKind = PK_FOUL;
     game_set_banner("FOUL BALL", "", 1.2f);
@@ -592,10 +611,6 @@ static void update_pitch(float dt) {
             else pr->strikes++;
             if (res == PR_STRIKEOUT) pr->ks++;
             if (res == PR_WALK) pr->walks++;
-        }
-        if (g.cfg.mode == MODE_HR_DERBY && swung) {
-            pr->derbyOuts++;
-            if (pr->derbyOuts >= g.cfg.derbyOuts) g.modeDone = true;
         }
         if (res == PR_STRIKEOUT) {
             g.callResult = PK_STRIKEOUT;
@@ -737,27 +752,10 @@ static void update_live(float dt) {
         if (g.playEndTimer > (g.homeRun ? 2.2f : 1.2f)) end_play();
         return;
     }
-    // practice/derby: play ends when the ball lands (no defense consequences)
-    if (g.cfg.mode == MODE_HR_DERBY || g.cfg.mode == MODE_BAT_PRACTICE) {
-        fielding_update(dt);
-        runners_update(dt);
-        fielding_update_entities(dt);
-        if (g.fairDecided && !g.homeRun) {
-            g.playEndTimer += dt;
-            if (g.playEndTimer > 1.0f || g.caughtFly) {
-                if (g.cfg.mode == MODE_HR_DERBY) {
-                    g.batterOut = true;
-                    g.run[0].state = RS_OUT;
-                }
-                end_play();
-            }
-        } else if (g.caughtFly) {
-            end_play();
-        } else if (g.playTime > 10.0f) {
-            end_play();
-        }
-        return;
-    }
+    // Every mode (derby and batting practice included) plays the ball out: the
+    // fielders field it and throw, the batter runs, and the only outs are a
+    // fly caught before it lands, a tag, or the ball beating a forced runner
+    // to the base (fielding.cpp check_outs / catch_ball).
     fielding_update(dt);
     runners_update(dt);
     fielding_update_entities(dt);
@@ -815,6 +813,73 @@ static void update_inning_end(float dt) {
 }
 
 // ---------------------------------------------------------------- cameras
+// Ball-in-play camera. It keeps the ball, every runner (the batter-runner
+// included) and, while a throw is in the air, the base it is going to inside
+// the picture, so the runners and any play at a base can be seen. The camera
+// sits behind the middle of those points looking down about 30 degrees; its
+// distance is adjusted a little every step until all of them project inside
+// the screen, clear of the scorebug and the name bar.
+static Vec3f s_camPts[2 * MAX_RUNNERS + 2];
+static int s_camN;
+
+static void cam_place(float d, float cx, float cz, float h, Vec3f *pos, Vec3f *tgt) {
+    *pos = v3(cx * 0.6f, 12.0f + d * 0.5f, cz - d * 0.866f);
+    *tgt = v3(cx, h * 0.45f, cz);
+}
+
+static bool cam_fits(float d, float cx, float cz, float h) {
+    Vec3f pos, tgt;
+    cam_place(d, cx, cz, h, &pos, &tgt);
+    Vec3f f = v3sub(tgt, pos);
+    f = v3scale(f, 1.0f / v3len(f));
+    Vec3f r = v3(f.z, 0.0f, -f.x);   // horizontal, perpendicular to f
+    r = v3scale(r, 1.0f / v3len(r));
+    Vec3f u = v3(r.y * f.z - r.z * f.y, r.z * f.x - r.x * f.z, r.x * f.y - r.y * f.x);
+    for (int i = 0; i < s_camN; i++) {
+        Vec3f v = v3sub(s_camPts[i], pos);
+        float z = v3dot(v, f);
+        if (z < 5.0f) return false;
+        float x = v3dot(v, r), y = v3dot(v, u);
+        // tan(28 deg) = 0.53 across; up/down 0.40 on the 4:3 screen, of which
+        // about 75 % is clear of the HUD bars
+        if (x > 0.46f * z || x < -0.46f * z) return false;
+        if (y > 0.28f * z || y < -0.28f * z) return false;
+    }
+    return true;
+}
+
+void game_play_camera(Vec3f *pos, Vec3f *tgt, float *fov) {
+    Vec3f b = g.ball.pos;
+    if (g.ballState == BS_DEAD && !g.homeRun) b = g.landingMark;
+    s_camN = 0;
+    s_camPts[s_camN++] = b;
+    if (!g.homeRun) {   // a home run trot needs no framing: follow the ball
+        for (int i = 0; i < MAX_RUNNERS; i++) {
+            const Runner *r = &g.run[i];
+            if (r->state != RS_ACTIVE) continue;
+            s_camPts[s_camN++] = r->ent.pos;
+            s_camPts[s_camN++] = v3add(r->ent.pos, v3(0, 6.5f, 0));
+        }
+        if (g.ballState == BS_THROWN && g.throwBase >= 0) s_camPts[s_camN++] = kBasePos[g.throwBase & 3];
+    }
+    float minX = 1e9f, maxX = -1e9f, minZ = 1e9f, maxZ = -1e9f;
+    for (int i = 0; i < s_camN; i++) {
+        if (s_camPts[i].x < minX) minX = s_camPts[i].x;
+        if (s_camPts[i].x > maxX) maxX = s_camPts[i].x;
+        if (s_camPts[i].z < minZ) minZ = s_camPts[i].z;
+        if (s_camPts[i].z > maxZ) maxZ = s_camPts[i].z;
+    }
+    const float cx = (minX + maxX) * 0.5f, cz = (minZ + maxZ) * 0.5f;
+    const float h = b.y > 0.0f ? b.y : 0.0f;
+    float d = g.playCamD < 60.0f ? 60.0f : g.playCamD;
+    // grow quickly when something is leaving the picture, shrink slowly
+    for (int k = 0; k < 4 && d < 700.0f && !cam_fits(d, cx, cz, h); k++) d *= 1.1f;
+    if (d > 60.0f && cam_fits(d / 1.03f, cx, cz, h)) d /= 1.03f;
+    g.playCamD = d;
+    cam_place(d, cx, cz, h, pos, tgt);
+    *fov = 56;
+}
+
 static void update_camera(float dt) {
     if (btn_pressed(BTN_TAB)) g.camMode = (g.camMode + 1) % CAM_MODES;
     int mode = g.camMode;
@@ -833,12 +898,7 @@ static void update_camera(float dt) {
         tgt = v3(0, 0, 190);
         fov = 62;
     } else if (playView) {
-        Vec3f b = g.ball.pos;
-        if (g.ballState == BS_DEAD && !g.homeRun) b = g.landingMark;
-        float r = v3len2d(b);
-        pos = v3(b.x * 0.35f, 26.0f + r * 0.20f, -42.0f + b.z * 0.32f);
-        tgt = v3(b.x, b.y * 0.4f, b.z);
-        fov = 56;
+        game_play_camera(&pos, &tgt, &fov);
         stiff = 3.5f;
     } else {
         bool pitchCam = mode == CAM_PITCHER || (mode == CAM_AUTO && g.userPitching && !g.userBatting);
@@ -869,6 +929,8 @@ void game_step(float dt) {
     if (g.paused) return;
     g.phaseTime += dt;
     if (g.bannerTime > 0) g.bannerTime -= dt;
+    for (int i = 0; i < 4; i++)
+        if (g.calls[i].time > 0) g.calls[i].time -= dt;
     if (g.feedbackTime > 0) g.feedbackTime -= dt;
     if (g.hrCelebrate > 0) g.hrCelebrate -= dt;
     switch (g.phase) {

@@ -248,6 +248,14 @@ struct Game {
     char feedback[24];        // swing timing feedback ("PERFECT", "EARLY"...)
     float feedbackTime;
     float hrCelebrate;
+    float playCamD;           // ball-in-play camera distance (adapts to fit runners and ball)
+    // umpire calls shown over the bases: OUT on every out, SAFE when a runner
+    // beats a throw or a fielder with the ball to the bag
+    struct BaseCall {
+        Vec3f pos;
+        float time;       // seconds left on screen
+        bool out;
+    } calls[4];
     bool paused;
 
     // modes

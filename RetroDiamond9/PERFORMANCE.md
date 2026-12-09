@@ -67,9 +67,9 @@ At the default 30 FPS cap, each frame also runs two 60 Hz simulation steps.
 
 | Case (MEDIUM, full resolution) | Instructions per frame incl. 2 sim steps | Lower bound | Break-even CPI for 30 FPS (33.3 ms), ignoring the LCD transfer |
 |---|---|---|---|
-| Batting view | 4,256,556 + 2 × 167,156 = 4,590,868 | 11.6 ms | 2.9 |
-| Ball in play, fielding camera | 2,964,255 + 2 × 266,175 = 3,496,605 | 8.8 ms | 3.8 |
-| Overview camera (HIGH, the heaviest frame) | 4,816,646 + 2 × 266,175 = 5,348,996 | 13.5 ms | 2.5 |
+| Batting view | 4,256,563 + 2 × 167,310 = 4,591,183 | 11.6 ms | 2.9 |
+| Ball in play, play camera | 3,317,196 + 2 × 271,548 = 3,860,292 | 9.7 ms | 3.4 |
+| Overview camera (HIGH, the heaviest frame) | 4,816,396 + 2 × 271,548 = 5,359,492 | 13.5 ms | 2.5 |
 
 Whether the real CPI stays below those values is exactly what is
 **untested**. The benchmark answers it. LOW graphics with LOW-RES MODE
@@ -85,24 +85,35 @@ in §5.
 |---|---:|---:|---:|---:|---:|
 | Menus: title screen, empty-stadium flyover (MEDIUM) | 5,017,992 | 4,330,618 | −14 % | 10.9 | 91 |
 | Menus: main menu over the flyover (MEDIUM) | 5,111,042 | 4,418,468 | −14 % | 11.2 | 90 |
-| Batting view, players in place (LOW) | 4,179,892 | 3,475,176 | −17 % | 8.8 | 114 |
-| Batting view (MEDIUM) | 5,073,431 | 4,256,556 | −16 % | 10.7 | 93 |
-| Batting view (HIGH) | 5,346,727 | 4,459,767 | −17 % | 11.3 | 89 |
-| Batting view (MEDIUM, low-res) | 3,845,997 | 3,065,478 | −20 % | 7.7 | 129 |
-| Batting view (LOW, low-res) | 3,052,666 | 2,422,959 | −21 % | 6.1 | 163 |
-| Ball flight: pitch in flight (MEDIUM) | 5,117,475 | 4,300,786 | −16 % | 10.9 | 92 |
-| Fielding: ball in play, fielding camera (LOW) | 2,986,773 | 2,437,493 | −18 % | 6.2 | 162 |
-| Fielding: ball in play (MEDIUM) | 3,650,670 | 2,964,255 | −19 % | 7.5 | 134 |
-| Fielding: ball in play (HIGH) | 3,828,483 | 3,077,474 | −20 % | 7.8 | 129 |
-| Fielding: ball in play (MEDIUM, low-res) | 3,063,497 | 2,404,098 | −22 % | 6.1 | 165 |
-| Full stadium: overview camera (MEDIUM) | 5,584,990 | 4,638,716 | −17 % | 11.7 | 85 |
-| Full stadium: overview camera (HIGH) | 5,776,697 | 4,816,646 | −17 % | 12.2 | 82 |
-| **Simulation step** during a pitch | 251,720 | 167,156 | −34 % | 0.42 | |
-| **Simulation step** during live play (fielding AI, runners) | 343,118 | 266,175 | −22 % | 0.67 | |
+| Batting view, players in place (LOW) | 4,179,892 | 3,475,183 | −17 % | 8.8 | 114 |
+| Batting view (MEDIUM) | 5,073,431 | 4,256,563 | −16 % | 10.7 | 93 |
+| Batting view (HIGH) | 5,346,727 | 4,459,774 | −17 % | 11.3 | 89 |
+| Batting view (MEDIUM, low-res) | 3,845,997 | 3,065,485 | −20 % | 7.7 | 129 |
+| Batting view (LOW, low-res) | 3,052,666 | 2,422,966 | −21 % | 6.1 | 163 |
+| Ball flight: pitch in flight (MEDIUM) | 5,117,475 | 4,300,793 | −16 % | 10.9 | 92 |
+| Fielding: ball in play, play camera (LOW) | 2,986,773\* | 2,938,404 | −2 %\* | 7.4 | 135 |
+| Fielding: ball in play (MEDIUM) | 3,650,670\* | 3,317,196 | −9 %\* | 8.4 | 119 |
+| Fielding: ball in play (HIGH) | 3,828,483\* | 3,510,126 | −8 %\* | 8.9 | 113 |
+| Fielding: ball in play (MEDIUM, low-res) | 3,063,497\* | 2,494,035 | −19 %\* | 6.3 | 159 |
+| Full stadium: overview camera (MEDIUM) | 5,584,990 | 4,638,466 | −17 % | 11.7 | 85 |
+| Full stadium: overview camera (HIGH) | 5,776,697 | 4,816,396 | −17 % | 12.2 | 82 |
+| **Simulation step** during a pitch | 251,720 | 167,310 | −34 % | 0.42 | |
+| **Simulation step** during live play (fielding AI, runners) | 343,118 | 271,548 | −21 % | 0.69 | |
 
 All rows are per frame except the two simulation rows, which are per 1/60 s
 step. "Upper bound on FPS" is 396 MHz ÷ instructions: render cost alone,
 1 instruction per cycle, no LCD transfer. The real figure is lower.
+
+\* **The ball-in-play rows use a different camera from their "before"
+column.** The "before" numbers were taken with the old fielding camera, which
+followed the ball closely. The play camera that replaced it pulls back until
+the ball and every runner are in the picture, so more of the stadium is on
+screen and each frame costs more. So the change in those rows mixes the
+optimizations with the camera change. With the old camera, the optimizations
+alone took these rows down 18–22 % (MEDIUM: 3,650,670 → 2,964,255); the
+play camera then added 4–21 % (MEDIUM: 2,964,255 → 3,317,196). The live-play
+simulation step also grew by about 5,000 instructions (2 %) for the camera's
+framing search and the OUT/SAFE call timers.
 
 **Scenario coverage.** These are the scenarios the specification asks for:
 
@@ -113,7 +124,7 @@ step. "Upper bound on FPS" is 396 MHz ÷ instructions: render cost alone,
 | Players on screen | batting view: 9 fielders, batter, catcher and umpire |
 | Batting | batting view at every setting |
 | Ball flight | pitch in flight |
-| Fielding | ball in play with the fielding camera, and the live-play simulation step |
+| Fielding | ball in play with the play camera, and the live-play simulation step |
 | Menus | main menu (drawn over the 3D flyover, so not cheaper than gameplay) |
 
 **What the settings buy** (batting view, from the table):
@@ -198,7 +209,9 @@ above. Every one except the bat fix was verified exact:
    - **Fix:** joints are now evaluated parents-first. A regression test
      fails on the old code. Later, the batting poses were also redone so
      both hands grip the bat (DESIGN.md §5). The counts in §3 were measured
-     again after that; the batting-view rows changed by about 0.1 %.
+     again after that; the batting-view rows changed by about 0.1 %. They
+     were measured once more after the play camera and the new out rules
+     went in (see the note under §3).
 5. **HUD text without newlib's `snprintf`.** The full formatter cost
    roughly 15,000–20,000 instructions per call: about 158,000 instructions
    per frame for the HUD's handful of strings, 3 % of a frame.
@@ -243,12 +256,12 @@ above. Every one except the bat fix was verified exact:
 
 | Item | Size |
 |---|---:|
-| Code (`.text`) | 204,964 bytes |
-| Initialized data (`.data`) | 23,008 bytes |
-| Zeroed data (`.bss`: stadium meshes, vertex caches, game state) | 340,332 bytes |
+| Code (`.text`) | 208,868 bytes |
+| Initialized data (`.data`) | 23,056 bytes |
+| Zeroed data (`.bss`: stadium meshes, vertex caches, game state) | 340,540 bytes |
 | Heap, allocated once at startup: 320×240 color + depth, 160×120 color + depth | 576,000 bytes |
 | **Total** | **≈ 1.1 MB** of the CX II's 64 MB |
-| `RetroDiamond9.tns` on the calculator (compressed) | 148,826 bytes |
+| `RetroDiamond9.tns` on the calculator (compressed) | 151,275 bytes |
 | Save files | 2 × 140 bytes |
 
 Nothing is allocated after startup. The build fails if any static

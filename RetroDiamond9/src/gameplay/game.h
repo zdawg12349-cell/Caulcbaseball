@@ -20,5 +20,8 @@ const char *game_pitcher_name(void);
 void game_set_banner(const char *a, const char *b, float t);
 void game_change_pitcher(int side, int idx);
 void game_place_defense(void);
+// ball-in-play camera goal: frames the ball, every runner and a throw's target base
+void game_play_camera(Vec3f *pos, Vec3f *tgt, float *fov);
+void game_add_call(Vec3f pos, bool out);   // OUT / SAFE call shown at that spot
 
 #endif

@@ -193,6 +193,44 @@ static void draw_fielder_marker(void) {
     else text_center(160, 206, "ARROWS: MOVE   MENU: SWITCH FIELDER", COL_WHITE, FONT_SMALL, 1, true);
 }
 
+// Runners far from the camera are only a few pixels tall: mark each with an
+// arrow in the batting team's color so every runner can be followed.
+static void draw_runner_markers(void) {
+    if (g.phase != PH_LIVE && g.phase != PH_RESULT) return;
+    uint16_t c = team_col(game_batting_team());
+    for (int i = 0; i < MAX_RUNNERS; i++) {
+        const Runner *r = &g.run[i];
+        if (r->state != RS_ACTIVE || !r->ent.visible) continue;
+        Vec3f mid = v3add(r->ent.pos, v3(0, 3.0f, 0));
+        if (r_pixels_per_foot(mid) * 6.0f * s_scale >= 22.0f) continue;   // big enough to see
+        int x, y;
+        if (!proj(v3add(r->ent.pos, v3(0, 7.0f, 0)), &x, &y)) continue;
+        for (int k = 0; k < 5; k++) rast_hline(x - 5 + k, y - 7 + k, 11 - 2 * k, COL_BLACK);
+        for (int k = 0; k < 4; k++) rast_hline(x - 4 + k, y - 7 + k, 9 - 2 * k, c);
+    }
+}
+
+// OUT / SAFE calls over the spot of the play
+static void draw_calls(void) {
+    if (g.phase != PH_LIVE && g.phase != PH_RESULT) return;
+    for (int i = 0; i < 4; i++) {
+        const auto &bc = g.calls[i];
+        if (bc.time <= 0.0f) continue;
+        int x, y;
+        if (!proj(v3add(bc.pos, v3(0, 9.0f, 0)), &x, &y)) continue;
+        const char *s = bc.out ? "OUT!" : "SAFE!";
+        int w = text_width(s, FONT_NORMAL, 2) + 10;
+        // keep the call on screen, clear of the scorebug and the bottom bar
+        if (x < w / 2 + 2) x = w / 2 + 2;
+        if (x > 318 - w / 2) x = 318 - w / 2;
+        if (y < 44) y = 44;
+        if (y > 176) y = 176;
+        rast_tint_rect(x - w / 2, y - 4, w, 22, COL_NAVY, 210);
+        rast_hline(x - w / 2, y - 4, w, bc.out ? COL_RED : COL_GREEN);
+        text_center(x, y, s, bc.out ? COL_RED : COL_GREEN, FONT_NORMAL, 2, true);
+    }
+}
+
 static void draw_runner_hint(void) {
     if (g.phase != PH_LIVE || !g.userBatting || g.cfg.mode != MODE_EXHIBITION) return;
     text_center(160, 206, "UP: RUNNERS ADVANCE   DOWN: RUNNERS RETREAT", COL_WHITE, FONT_SMALL, 1, true);
@@ -297,6 +335,8 @@ void hud_draw_game(int projScale, int fps, bool showFps) {
     draw_pitch_select();
     draw_meter();
     draw_pitch_info();
+    draw_runner_markers();
+    draw_calls();
     draw_fielder_marker();
     draw_runner_hint();
     draw_bat_hint();

@@ -616,7 +616,7 @@ static void draw_setup_mode(void) {
         rating_bar(214, 78, "EYE", p.eye);
         rating_bar(214, 88, "SPD", p.speed);
     }
-    const char *desc = s_setupMode == MODE_HR_DERBY ? "ANY SWING THAT IS NOT A HOMER IS AN OUT"
+    const char *desc = s_setupMode == MODE_HR_DERBY ? "OUT ONLY IF CAUGHT, TAGGED OR THROWN OUT"
                        : pp ? "COUNT, OUTS AND RUNS ARE TRACKED"
                             : "EV, LAUNCH ANGLE AND DISTANCE SHOWN";
     ui_panel(8, 172, 304, 14);

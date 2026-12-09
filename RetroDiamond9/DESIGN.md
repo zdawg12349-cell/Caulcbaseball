@@ -236,10 +236,25 @@ soft float), so the same seed gives slightly different games on each.
   before the third out count.
 - **Cameras:** batting (behind and above the plate), pitching (behind the
   mound: tight on the zone while aiming, then pulled in over the pitcher's
-  shoulder for the delivery), fielding (follows the ball), overview (high
-  behind home) and an orbit between innings. All transitions are exponentially
-  smoothed. If the umpire stands between the camera and the plate, the umpire
-  isn't drawn.
+  shoulder for the delivery), play camera, overview (high behind home) and an
+  orbit between innings. All transitions are exponentially smoothed. If the
+  umpire stands between the camera and the plate, the umpire isn't drawn.
+- **Play camera (`game_play_camera`):** while the ball is live, it frames the
+  ball (or where a dead ball landed) plus every active runner's feet and head,
+  and the base a throw is going to. It looks at the middle of those points
+  from behind home and searches for the closest distance at which all of them
+  project inside the view with a margin: it widens by 10 % steps until they
+  fit, and moves back in by 3 % when they would still fit. The distance is
+  kept between frames, so the camera eases out as runners spread and back in
+  as the play collapses, instead of jumping. On a home run it frames only the
+  ball. A test plays a CPU game and checks that every runner is on screen in
+  at least 99 % of live-play frames (the old ball-following camera managed
+  22 %).
+- **Derby and batting practice** play every ball out with the normal fielding
+  and baserunning code, so the batter can only be put out by a catch, a force
+  (holding the ball on the base first) or a tag. Misses and fouls never count
+  as derby outs. The bases and the out count are cleared after each plate
+  appearance, so every swing starts with the bases empty.
 
 **Pitching (`pitching.cpp`).**
 - **Flight:** each pitch flies with constant acceleration: gravity, break and
@@ -299,6 +314,15 @@ dice roll.
     runner arrives
   - **tag:** within 3.2 ft of a runner who is off base
   - **appeal:** on a runner who must retouch after a catch
+  - **caught fly:** the batter is out when a fielder catches the ball before
+    it bounces
+  - nothing else puts a runner out on a ball in play. A test watches every
+    out in a derby and a full CPU game and checks, at the step it is
+    recorded, that it was one of these.
+- **Calls:** each out on a ball in play, and each safe arrival at a base the
+  defense is contesting (the ball is thrown there, or the ball or the fielder
+  holding it is within 30 ft), adds an OUT or SAFE call at that spot for
+  1.6 s. Up to four calls show at once.
 
 **Baserunning (`baserunning.cpp`).**
 - **Paths:** runners move along a 0–4 base path.
@@ -349,6 +373,9 @@ ranges (runs 2–7, average .200–.320, and so on).
   - **At the plate:** strike zone and contact cursor, pitch selector, release
     meter, pitch speed/type readout, timing feedback.
   - **Fielding:** selected-fielder ring, hints.
+  - **Live play:** an arrow in the batting team's color over each runner who
+    is less than 22 pixels tall on screen, and the OUT!/SAFE! calls drawn
+    9 ft above the base or tag spot (kept on screen).
   - **Other:** banners (SINGLE, HOME RUN, …), mode panels, inning-break line
     score, camera label, FPS counter.
 - **`scoreboard.cpp`:** line score, box score pages, and the stadium
