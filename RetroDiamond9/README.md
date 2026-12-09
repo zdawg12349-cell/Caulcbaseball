@@ -317,7 +317,7 @@ The suite has 66 tests with 1,409 checks, in `tests/`:
 `make test-arm` runs the same tests as ARM926 soft-float code under qemu. It
 catches CPU-specific problems such as `char` signedness, alignment and
 float-emulation differences, and it runs the ARM assembly path of the
-division routine. With the final code, all 64 tests and 1,397 checks pass
+division routine. With the final code, all 66 tests and 1,409 checks pass
 there too.
 
 The simulated statistics differ slightly between the two builds (3.94 vs
