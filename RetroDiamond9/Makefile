@@ -7,6 +7,7 @@
 #   make test-arm   -> same tests built for the ARM926 CPU, run under qemu-arm (optional)
 #   make host       -> headless host build (build/rd9_host) used for screenshots/timing
 #   make screenshots-> regenerates docs/screenshots/*.png through the host build
+#   make video      -> records docs/gameplay.mp4 (scripted play, needs ffmpeg)
 #   make clean      -> removes build/ and the generated .tns files
 #
 # The calculator build needs the Ndless SDK (nspire-g++, genzehn, make-prg) on
@@ -53,7 +54,7 @@ HOST_OBJS  := $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/host/%.o,$(SRCS))
 HOST_GAME_OBJS := $(filter-out $(BUILD_DIR)/host/main.o,$(HOST_OBJS))
 TEST_OBJS  := $(patsubst tests/%.cpp,$(BUILD_DIR)/tests/%.o,$(TEST_SRCS))
 
-.PHONY: all release debug test test-arm host screenshots timing clean check-ctors
+.PHONY: all release debug test test-arm host screenshots video timing clean check-ctors
 
 all: release
 
@@ -122,6 +123,15 @@ screenshots: $(BUILD_DIR)/rd9_host
 	@mkdir -p $(BUILD_DIR)/shots docs/screenshots
 	cd $(BUILD_DIR)/shots && rm -f rd9save_*.tns && ../rd9_host --shots .
 	python3 tools/ppm_to_png.py $(BUILD_DIR)/shots docs/screenshots
+
+# Raw 320x240 RGB24 frames at 30 FPS from the scripted run, scaled 3x with
+# nearest-neighbor so the pixels stay sharp
+video: $(BUILD_DIR)/rd9_host
+	@mkdir -p $(BUILD_DIR)/video docs
+	cd $(BUILD_DIR)/video && rm -f rd9save_*.tns && ../rd9_host --video - | \
+		ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 320x240 -r 30 -i - \
+		-vf scale=960:720:flags=neighbor -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p \
+		-movflags +faststart ../../docs/gameplay.mp4
 
 timing: $(BUILD_DIR)/rd9_host
 	@mkdir -p $(BUILD_DIR)/shots

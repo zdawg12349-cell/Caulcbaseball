@@ -75,6 +75,7 @@ TEST(render_fast_division_matches_c_division) {
 // built from this player's hand, wherever the player stands and whatever player
 // was updated before (regression: the bat once floated away from the batter).
 TEST(render_player_bat_stays_in_the_hands) {
+    test_engine_init();
     Uniform u;
     memset(&u, 0, sizeof(u));
     PlayerEntity other, batter;
@@ -89,6 +90,46 @@ TEST(render_player_bat_stays_in_the_hands) {
             CHECK(v3len(d) < 0.5f);
             CHECK(v3len(v3sub(batter.batTip, batter.batKnob)) > 2.0f);
         }
+    }
+}
+
+// The batting clips keep both hands on the handle: the stance holds the bat up
+// over the back shoulder, and at the contact moment the barrel is over the plate
+// at strike-zone height. Placement matches setup_batter() in game.cpp.
+TEST(render_batter_grips_the_bat_through_every_swing) {
+    test_engine_init();
+    Uniform u;
+    memset(&u, 0, sizeof(u));
+    const int clips[3] = {ANIM_BAT_STANCE, ANIM_BAT_SWING, ANIM_BAT_CHECK};
+    for (int lefty = 0; lefty <= 1; lefty++) {
+        PlayerEntity p;
+        const Vec3f pos = lefty ? v3(2.6f, 0, 0.7f) : v3(-2.6f, 0, 0.7f);
+        player_init(&p, pos, lefty ? -PI_F * 0.5f : PI_F * 0.5f, &u, GEAR_BAT | GEAR_HELMET, lefty != 0, ANIM_BAT_STANCE);
+        float worstGap = 0;
+        for (int c = 0; c < 3; c++) {
+            const float dur = anim_clip_duration(clips[c]);
+            for (int i = 0; i * 0.01f <= dur + 1e-4f; i++) {
+                anim_sample(clips[c], i * 0.01f, &p.anim.current);
+                player_update_skeleton(&p);
+                Vec3f bat = v3sub(p.batTip, p.batKnob);
+                Vec3f grip = v3add(p.batKnob, v3scale(bat, 0.30f / v3len(bat)));   // where the second hand goes
+                float gap = v3len(v3sub(p.handL, grip));
+                if (gap > worstGap) worstGap = gap;
+            }
+        }
+        CHECK(worstGap < 0.3f);
+        // stance: hands at the shoulders, barrel well above them
+        anim_sample(ANIM_BAT_STANCE, 0.0f, &p.anim.current);
+        player_update_skeleton(&p);
+        CHECK_RANGE(p.batKnob.y, 4.2, 5.2);
+        CHECK(p.batTip.y - p.batKnob.y > 1.5f);
+        // contact: the sweet spot crosses the plate (x within +-0.9 ft, just in front)
+        anim_sample(ANIM_BAT_SWING, anim_event_time(ANIM_BAT_SWING), &p.anim.current);
+        player_update_skeleton(&p);
+        Vec3f sweet = v3add(p.batKnob, v3scale(v3sub(p.batTip, p.batKnob), 0.75f));
+        CHECK_RANGE(sweet.x, -0.9, 0.9);
+        CHECK_RANGE(sweet.y, 2.0, 3.6);
+        CHECK_RANGE(sweet.z, 0.5, 2.6);
     }
 }
 

@@ -44,6 +44,8 @@ key 0.5
   rhip -45 0 12
 
 clip BAT_STANCE duration=1.4 loop=1
+# Both hands on the handle at the back shoulder, barrel up and back over the
+# head (arm/bat angles solved so the hands grip the bat; see DESIGN.md §5).
 key 0.0
   root 0 -10 0
   spine 18 18 0
@@ -52,14 +54,18 @@ key 0.0
   rhip -18 0 14
   lknee 28
   rknee 28
-  rsho -25 0 55
-  relb -110
-  lsho -72 52 -6
-  lelb -55
-  bat 155 0 0
+  rsho -64 -38 20
+  relb -137 0 1
+  lsho -80 74 -12
+  lelb -61 10 10
+  bat 156 5 -12
 key 0.7
   spine 18 22 0
-  bat 145 0 -8
+  rsho -61 -37 17
+  relb -138 0 2
+  lsho -79 74 -12
+  lelb -58 9 11
+  bat 152 9 -18
 
 clip BAT_SWING duration=0.55 loop=0 event=0.20 from=BAT_STANCE
 key 0.0
@@ -67,7 +73,11 @@ key 0.07
   spine 18 30 0
   lhip -34 0 -22
   lknee 42
-  rsho -18 0 60
+  rsho -60 -32 21
+  relb -142 0 1
+  lsho -79 76 -14
+  lelb -60 10 11
+  bat 164 5 -16
 key 0.14
   root 0 -38 0
   spine 15 -6 0
@@ -76,36 +86,73 @@ key 0.14
   lknee 16
   rhip -6 0 12
   rknee 38
-  rsho -45 0 40
-  relb -88
-  lsho -82 28 -14
-  lelb -26
-  bat 95 0 -55
+  rsho 3 3 19
+  relb -138 -1 -2
+  lsho -56 96 -32
+  lelb -47 10 12
+  bat 61 -4 -19
+key 0.17
+  root 0 -50 0
+  spine 14 -25 0
+  neck 12 -15 0
+  rhip -1 0 12
+  rknee 41
+  rsho 17 -26 26
+  relb -130 -1 -1
+  lsho -45 111 -43
+  lelb -30 5 9
+  bat -5 6 -26
 key 0.20
   root 0 -62 0
   spine 12 -44 0
   neck 15 10 0
   rhip 4 0 12
   rknee 44
-  rsho -86 -18 14
-  relb -18
-  lsho -86 -6 -8
-  lelb -6
-  bat 10 0 -92
+  rsho 24 -27 14
+  relb -116 -3 -2
+  lsho -58 57 2
+  lelb -5 7 21
+  bat -29 9 -47
+key 0.24
+  root 0 -64 0
+  spine 11 -47 0
+  neck 13 16 0
+  rhip 6 0 13
+  rknee 46
+  rsho 13 -64 54
+  relb -116 -2 -3
+  lsho -45 60 -7
+  lelb -49 4 6
+  bat -26 -2 -31
+key 0.275
+  root 0 -68 0
+  spine 10 -52 0
+  neck 11 25 0
+  rhip 10 0 15
+  rknee 50
+  rsho -3 -105 105
+  relb -97 -3 -4
+  lsho -56 39 -3
+  lelb -110 2 2
+  bat -58 -18 -41
 key 0.31
-  root 0 -82 0
-  spine 10 -82 0
+  root 0 -70 0
+  spine 10 -55 0
   neck 10 30 0
-  rsho -112 -58 22
-  relb -62
-  lsho -102 -48 -38
-  lelb -72
-  bat -30 0 -120
+  rsho 3 -118 120
+  relb -76 0 0
+  lsho -85 32 -7
+  lelb -118 0 0
+  bat -131 -29 -31
   rhip 12 0 16
   rknee 52
 key 0.55
-  spine 8 -86 0
-  bat -40 0 -125
+  spine 8 -60 0
+  rsho 6 -112 120
+  relb -80 -1 0
+  lsho -75 28 -10
+  lelb -122 0 0
+  bat -138 -25 -28
 
 clip BAT_CHECK duration=0.4 loop=0 from=BAT_STANCE
 key 0.0
@@ -114,15 +161,19 @@ key 0.10
   spine 16 4 0
   lhip -30 0 -22
   lknee 30
-  rsho -30 0 48
-  relb -96
-  bat 135 0 0
+  rsho -37 -36 21
+  relb -124 -2 -2
+  lsho -56 70 -12
+  lelb -80 3 4
+  bat 106 3 -5
 key 0.40
   root 0 -10 0
   spine 18 18 0
-  rsho -25 0 55
-  relb -110
-  bat 155 0 0
+  rsho -64 -38 20
+  relb -137 0 1
+  lsho -80 74 -12
+  lelb -61 10 10
+  bat 156 5 -12
 
 clip PITCH duration=1.35 loop=0 event=0.95
 key 0.0

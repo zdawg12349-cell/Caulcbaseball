@@ -242,11 +242,11 @@ above. Every one except the bat fix was verified exact:
 | Item | Size |
 |---|---:|
 | Code (`.text`) | 204,964 bytes |
-| Initialized data (`.data`) | 22,776 bytes |
+| Initialized data (`.data`) | 23,008 bytes |
 | Zeroed data (`.bss`: stadium meshes, vertex caches, game state) | 340,332 bytes |
 | Heap, allocated once at startup: 320×240 color + depth, 160×120 color + depth | 576,000 bytes |
 | **Total** | **≈ 1.1 MB** of the CX II's 64 MB |
-| `RetroDiamond9.tns` on the calculator (compressed) | 148,606 bytes |
+| `RetroDiamond9.tns` on the calculator (compressed) | 148,826 bytes |
 | Save files | 2 × 140 bytes |
 
 Nothing is allocated after startup. The build fails if any static

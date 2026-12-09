@@ -182,6 +182,18 @@ parts by projected height; the far model merges limbs into single boxes.
 - UMPIRE, UMP_STRIKE
 - LEADOFF, SLIDE, CELEBRATE, DEJECTED
 
+**Batting poses.** The arm and bat angles of every BAT_STANCE, BAT_SWING
+and BAT_CHECK key were solved numerically (the solver itself is not part of
+the repository) against targets: the bat knob in the right hand, the left hand on
+the handle just above it, and the bat's direction. The stance holds both
+hands at the back shoulder with the barrel up and back. At the contact key
+the barrel crosses the plate at strike-zone height. The follow-through ends
+high over the front shoulder. Extra keys after contact keep the hands
+together while the angles are interpolated. A test samples all three clips
+every 0.01 s, for both right- and left-handed batters. It checks that the
+second hand never leaves the handle by more than 0.3 ft, plus the stance and
+contact positions.
+
 **Playback.** Clips are sampled with interpolation between keys and
 cross-faded on clip changes. Clips carry **events** (pitch release, bat
 contact), and gameplay syncs to them. For example, the ball leaves the
@@ -375,5 +387,7 @@ in the settings block let new options arrive without breaking old saves.
   ARM instructions per rendered frame and per simulation step for
   PERFORMANCE.md.
 - `main.cpp --shots`: scripted screenshot session (`make screenshots`).
+- `main.cpp --video`: scripted gameplay recording, written as raw frames to
+  ffmpeg (`make video` → `docs/gameplay.mp4`).
 - `main.cpp --timing`: host render statistics (polygons and pixels per frame
   at each setting).
