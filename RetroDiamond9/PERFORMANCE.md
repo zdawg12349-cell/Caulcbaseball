@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Frame rate on a real TI-Nspire CX II** | **UNTESTED.** No calculator was available. No number in this document is a frame rate measured on a calculator. |
+| **Best estimate without a calculator** | A cycle-level timing model of the CX II's ARM926EJ-S, caches and memory (§7) puts a MEDIUM frame at **about 16–24 ms** of work across the fast, middle and slow memory presets (roughly 42–60 FPS with the cap off), so the default **30 FPS cap should hold** in every scenario with ordinary memory timings. Only when every pessimistic assumption is stacked at once does MEDIUM drop to about 25 FPS (LOW-RES MODE then still gives 36–45). This is a model, not a measurement. |
 | **What was measured** | The exact number of ARM926EJ-S instructions the calculator build executes per frame, for each scenario, at each graphics setting (§3). The minimum time those instructions need at 396 MHz is a hard lower bound (§2). |
 | **How to get the real numbers** | **SETTINGS → RUN BENCHMARK** on the calculator (§1), and **SHOW FPS** during play. |
 
@@ -267,7 +268,112 @@ above. Every one except the bat fix was verified exact:
 Nothing is allocated after startup. The build fails if any static
 constructor sneaks in (`make check-ctors`).
 
-## 7. Host numbers (a PC, not the calculator)
+## 7. Estimated frame rate on the CX II (timing model)
+
+The instruction counts in §3 give a lower bound. To get closer to a real
+frame rate without a calculator, `tools/cx2_frame_estimate.sh` runs the game's
+real per-frame work through a cycle-approximate model of the CX II
+(`tools/nspire_cycle_sim.c`, driven by `tests/arm/device_frame.cpp`).
+
+**What one frame is.** The same work the main loop does on the calculator
+(`run_game_loop` in `src/main.cpp`):
+- input polling and the 60 Hz simulation steps
+- `app_render()`
+- the LCD transfer. On a CX II, Ndless's `lcd_blit()` for a 320×240 RGB565
+  buffer is a `memcpy` into the LCD controller's framebuffer, because Ndless
+  remaps the panel to 320×240 at startup (`lcd_blit_simple_565` in Ndless's
+  `syscalls.c`). The older HW-W rotating copy is shown for comparison.
+
+The code is built with the calculator's compiler settings. Three warm-up
+frames prime the caches, then six frames are measured per scenario. The
+model executes 4.24 million instructions per MEDIUM batting-view render;
+the separate qemu count in §3 is 4.26 million, so it runs the same code.
+
+**What is modelled:**
+
+| Part | Model | Source |
+|---|---|---|
+| CPU | ARM926EJ-S at 396 MHz | TI's specification |
+| Pipeline | Issue cycles and result latencies per instruction class: 1-cycle ALU ops, +1 for register-specified shifts, 3 cycles for taken branches and PC writes, a 1-cycle (word) or 2-cycle (byte/halfword) load-use interlock, 5 cycles for a load into the PC, LDM/STM one cycle per register, MUL 2, long multiplies 3, 16-bit DSP multiplies 1. Register dependencies are tracked with a scoreboard. | ARM926EJ-S Technical Reference Manual, cycle timings |
+| Caches | 16 KB instruction and 8 KB data cache, 4-way, 32-byte lines, pseudo-random replacement; the data cache is write-back and allocates on read misses only | Cache sizes read from the CX II's cache type register by community tools; policies from the ARM926 manual |
+| Write buffer | 16 entries, drains at a set cost per word (cheaper for consecutive words), takes dirty-line castouts; the CPU stalls when it is full, and line fills wait for it to drain | ARM926 manual |
+| SDRAM | a fixed stall per cache line fill | preset, see below |
+
+**Not modelled:** TLB misses (the OS maps SDRAM in 1 MB sections), the LCD
+controller's own reads of SDRAM (about 9 MB/s at 60 Hz), interrupts and MMIO
+wait states. All of them add a little time.
+
+**The unknown: memory speed.** The CX II's bus clock and SDRAM timings are
+not published. Community sources disagree on the bus clock, so the model runs
+a range of presets, in 396 MHz CPU cycles:
+
+| Preset | Assumption | Line fill | Lone write | Burst write |
+|---|---|---:|---:|---:|
+| fast | 198 MHz bus (2 CPU cycles per bus cycle) | 20 | 6 | 2 |
+| middle | 132 MHz bus (3 CPU cycles per bus cycle) | 33 | 9 | 4 |
+| slow | 99 MHz bus (4 CPU cycles per bus cycle) | 50 | 16 | 8 |
+| slow writes | slow, and every buffered store costs 24 (12 in a burst) | 50 | 24 | 12 |
+| write-through | middle, but the OS runs the data cache write-through | 33 | 9 | 4 |
+| worst | all of the pessimistic choices at once | 70 | 24 | 12 |
+
+**Results.** Estimated frame rate with the frame cap off. The main loop
+never draws more than one frame per 60 Hz step, so 60 is the maximum. With
+the default 30 FPS cap, the game runs at a steady 30 wherever the number is
+30 or more.
+
+| Scenario | fast | middle | slow | slow writes | write-through | worst |
+|---|---:|---:|---:|---:|---:|---:|
+| Title screen (MEDIUM) | 60 | 57 | 48 | 41 | 53 | 27 |
+| Main menu (MEDIUM) | 60 | 56 | 47 | 41 | 52 | 27 |
+| Batting view (LOW) | 60 | 60 | 53 | 44 | 60 | 29 |
+| **Batting view (MEDIUM)** | 60 | **55** | 45 | 38 | 51 | 25 |
+| Batting view (HIGH) | 59 | 53 | 43 | 37 | 49 | 24 |
+| Batting view (MEDIUM, low-res) | 60 | 60 | 60 | 56 | 60 | 37 |
+| Batting view (LOW, low-res) | 60 | 60 | 60 | 60 | 60 | 46 |
+| Batting view (MEDIUM), HW-W rotating blit | 57 | 52 | 41 | 34 | 48 | 23 |
+| Pitch in flight (MEDIUM) | 60 | 55 | 44 | 38 | 50 | 25 |
+| Ball in play (LOW) | 60 | 60 | 55 | 47 | 60 | 30 |
+| **Ball in play (MEDIUM)** | 60 | **56** | 46 | 40 | 53 | 25 |
+| Ball in play (HIGH) | 51 | 46 | 39 | 34 | 43 | 21 |
+| Ball in play (MEDIUM, low-res) | 60 | 60 | 60 | 54 | 60 | 36 |
+| Overview camera (MEDIUM) | 55 | 51 | 42 | 37 | 47 | 23 |
+| Overview camera (HIGH) | 53 | 48 | 41 | 36 | 46 | 23 |
+
+Where the time goes, middle preset:
+
+| Scenario | Render | LCD transfer | One sim step | Frame |
+|---|---:|---:|---:|---:|
+| Batting view (MEDIUM) | 16.2 ms | 1.1 ms | 0.70 ms | 18.0 ms |
+| Ball in play (MEDIUM) | 15.0 ms | 1.1 ms | 1.65 ms | 17.8 ms |
+| Ball in play (HIGH) | 18.2 ms | 1.1 ms | 1.86 ms | 21.7 ms |
+| Overview camera (HIGH) | 18.6 ms | 1.1 ms | 0.79 ms | 20.7 ms |
+
+**How this connects to §2.** The model's average cycles per instruction for
+the MEDIUM batting-view render are 1.39 (fast), 1.51 (middle), 1.82 (slow),
+2.10 (slow writes) and 3.26 (worst). The break-even CPI for 30 FPS is 2.9.
+So 30 FPS fails only in the worst case. The data cache misses on about 20 %
+of accesses: the 150 KB color and 300 KB depth buffers are far bigger than the
+8 KB cache. At the middle preset, a MEDIUM batting-view frame spends about
+17 % of its cycles waiting on memory: 10 % on line fills, 6 % on a full
+write buffer, under 1 % on instruction fetches. Another 3.5 % goes to
+pipeline interlocks.
+
+**What to expect on the calculator:**
+- The default 30 FPS cap holds at LOW, MEDIUM and HIGH under every preset
+  except "worst". HIGH with the ball in play has the least headroom.
+- With **SHOW FPS** on and the cap at 30, the counter should read 30. The
+  benchmark (cap off) should report roughly 40–55 FPS at MEDIUM if the
+  middle presets are right.
+- If the device turns out slower than modelled, LOW-RES MODE is the setting
+  that helps most: it still estimates 36–46 FPS in the worst case.
+
+**Limits of the estimate.** It is a model. Its memory numbers are educated
+guesses inside a stated range, and the instruction timings come from ARM's
+manual, not from a calculator. Small effects are left out (see above). The
+real number has to come from **RUN BENCHMARK** (§1). The model would be
+validated by comparing it with one benchmark row from a real CX II.
+
+## 8. Host numbers (a PC, not the calculator)
 
 `make timing` renders a scripted game with the host build. The milliseconds
 say nothing about the calculator. The polygon and pixel counts are the same
@@ -285,7 +391,7 @@ on every platform, because the code is identical.
 A 320×240 screen is 76,800 pixels, so full-resolution frames fill each pixel
 about 4 times. Most of that is the cheap flat ground layers.
 
-## 8. Reproducing
+## 9. Reproducing
 
 ```bash
 make timing
@@ -298,6 +404,14 @@ tools/arm_frame_cost.sh
 `tools/arm_frame_cost.sh` needs the Ndless toolchain on `PATH` and `qemu-arm`
 (package `qemu-user`). It takes about 6 minutes. It prints the table in §3,
 lower bounds included, and writes `build/armcost/`.
+
+```bash
+tools/cx2_frame_estimate.sh
+```
+
+`tools/cx2_frame_estimate.sh` needs the Ndless toolchain on `PATH`, a C
+compiler, `python3` and the Unicorn CPU emulator (`pip install unicorn`). It
+takes about 2 minutes on 4 cores and prints the tables in §7.
 
 To see what each scenario actually renders, build
 `tests/arm/frame_cost.cpp` for the host with `-DFRAME_COST_HOST`. It then

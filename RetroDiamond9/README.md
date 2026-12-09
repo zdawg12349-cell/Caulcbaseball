@@ -25,7 +25,7 @@ models and art are original. Nothing comes from MLB or any licensed game.
 | **Needs** | [Ndless](https://github.com/ndless-nspire/Ndless) installed on the calculator (see [INSTALL.md](INSTALL.md) for supported OS versions) |
 | **File to transfer** | `dist/RetroDiamond9.tns` (one file, ~150 KB) |
 | **Built with** | Official Ndless SDK (`nspire-g++` / GCC 14.2, `genzehn`, `make-prg`) |
-| **Device frame rate** | **UNTESTED**: no calculator was available. The game has a built-in benchmark; see [PERFORMANCE.md](PERFORMANCE.md) |
+| **Device frame rate** | **UNTESTED**: no calculator was available. A cycle-level timing model of the CX II estimates 42–60 FPS uncapped at MEDIUM, so the default 30 FPS cap should hold ([PERFORMANCE.md §7](PERFORMANCE.md)). The game has a built-in benchmark for the real number. |
 
 ## Contents
 
@@ -334,8 +334,10 @@ deterministic on its own.
 - **Device frame rate is UNTESTED.** No TI-Nspire CX II was available. The
   code was built with the official SDK, the tests pass on the host, and they
   passed again as ARM926 code under qemu, but it has not run on real hardware.
-  [PERFORMANCE.md](PERFORMANCE.md) gives measured instruction counts and the
-  hard upper bounds they imply; use the in-game benchmark for real numbers.
+  [PERFORMANCE.md](PERFORMANCE.md) gives measured instruction counts, the
+  hard upper bounds they imply, and an estimate from a timing model of the
+  CX II's CPU, caches and memory (`tools/cx2_frame_estimate.sh`). Use the
+  in-game benchmark for real numbers.
 - **Ndless is required**, and Ndless supports only specific OS versions
   ([INSTALL.md](INSTALL.md)). TI's newer OS releases may not be supported yet.
 - **Timer:** the game uses the second channel of the SP804 timer at
