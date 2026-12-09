@@ -67,7 +67,7 @@ At the default 30 FPS cap, each frame also runs two 60 Hz simulation steps.
 
 | Case (MEDIUM, full resolution) | Instructions per frame incl. 2 sim steps | Lower bound | Break-even CPI for 30 FPS (33.3 ms), ignoring the LCD transfer |
 |---|---|---|---|
-| Batting view | 4,260,823 + 2 × 166,203 = 4,593,229 | 11.6 ms | 2.9 |
+| Batting view | 4,256,556 + 2 × 167,156 = 4,590,868 | 11.6 ms | 2.9 |
 | Ball in play, fielding camera | 2,964,255 + 2 × 266,175 = 3,496,605 | 8.8 ms | 3.8 |
 | Overview camera (HIGH, the heaviest frame) | 4,816,646 + 2 × 266,175 = 5,348,996 | 13.5 ms | 2.5 |
 
@@ -85,19 +85,19 @@ in §5.
 |---|---:|---:|---:|---:|---:|
 | Menus: title screen, empty-stadium flyover (MEDIUM) | 5,017,992 | 4,330,618 | −14 % | 10.9 | 91 |
 | Menus: main menu over the flyover (MEDIUM) | 5,111,042 | 4,418,468 | −14 % | 11.2 | 90 |
-| Batting view, players in place (LOW) | 4,179,892 | 3,479,443 | −17 % | 8.8 | 114 |
-| Batting view (MEDIUM) | 5,073,431 | 4,260,823 | −16 % | 10.8 | 93 |
-| Batting view (HIGH) | 5,346,727 | 4,464,034 | −17 % | 11.3 | 89 |
-| Batting view (MEDIUM, low-res) | 3,845,997 | 3,069,693 | −20 % | 7.8 | 129 |
-| Batting view (LOW, low-res) | 3,052,666 | 2,426,727 | −21 % | 6.1 | 163 |
-| Ball flight: pitch in flight (MEDIUM) | 5,117,475 | 4,303,007 | −16 % | 10.9 | 92 |
+| Batting view, players in place (LOW) | 4,179,892 | 3,475,176 | −17 % | 8.8 | 114 |
+| Batting view (MEDIUM) | 5,073,431 | 4,256,556 | −16 % | 10.7 | 93 |
+| Batting view (HIGH) | 5,346,727 | 4,459,767 | −17 % | 11.3 | 89 |
+| Batting view (MEDIUM, low-res) | 3,845,997 | 3,065,478 | −20 % | 7.7 | 129 |
+| Batting view (LOW, low-res) | 3,052,666 | 2,422,959 | −21 % | 6.1 | 163 |
+| Ball flight: pitch in flight (MEDIUM) | 5,117,475 | 4,300,786 | −16 % | 10.9 | 92 |
 | Fielding: ball in play, fielding camera (LOW) | 2,986,773 | 2,437,493 | −18 % | 6.2 | 162 |
 | Fielding: ball in play (MEDIUM) | 3,650,670 | 2,964,255 | −19 % | 7.5 | 134 |
 | Fielding: ball in play (HIGH) | 3,828,483 | 3,077,474 | −20 % | 7.8 | 129 |
 | Fielding: ball in play (MEDIUM, low-res) | 3,063,497 | 2,404,098 | −22 % | 6.1 | 165 |
 | Full stadium: overview camera (MEDIUM) | 5,584,990 | 4,638,716 | −17 % | 11.7 | 85 |
 | Full stadium: overview camera (HIGH) | 5,776,697 | 4,816,646 | −17 % | 12.2 | 82 |
-| **Simulation step** during a pitch | 251,720 | 166,203 | −34 % | 0.42 | |
+| **Simulation step** during a pitch | 251,720 | 167,156 | −34 % | 0.42 | |
 | **Simulation step** during live play (fielding AI, runners) | 343,118 | 266,175 | −22 % | 0.67 | |
 
 All rows are per frame except the two simulation rows, which are per 1/60 s
@@ -196,7 +196,9 @@ above. Every one except the bat fix was verified exact:
      it, so the bat was built from a stale hand matrix and drawn away from
      the batter.
    - **Fix:** joints are now evaluated parents-first. A regression test
-     fails on the old code.
+     fails on the old code. Later, the batting poses were also redone so
+     both hands grip the bat (DESIGN.md §5). The counts in §3 were measured
+     again after that; the batting-view rows changed by about 0.1 %.
 5. **HUD text without newlib's `snprintf`.** The full formatter cost
    roughly 15,000–20,000 instructions per call: about 158,000 instructions
    per frame for the HUD's handful of strings, 3 % of a frame.
