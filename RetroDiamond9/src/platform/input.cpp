@@ -9,6 +9,7 @@ static uint32_t s_holdStart[BTN_COUNT];
 static uint32_t s_lastRepeat[BTN_COUNT];
 static uint32_t s_repeatFired = 0;
 static uint32_t s_hostMask = 0;
+static bool s_altAction = false;
 
 #ifdef _TINSPIRE
 #include <libndls.h>
@@ -25,7 +26,7 @@ static uint32_t sample_keys(void) {
     if (isKeyPressed(KEY_NSPIRE_2)) m |= BIT(BTN_2);
     if (isKeyPressed(KEY_NSPIRE_3)) m |= BIT(BTN_3);
     if (isKeyPressed(KEY_NSPIRE_4)) m |= BIT(BTN_4);
-    if (isKeyPressed(KEY_NSPIRE_5)) m |= BIT(BTN_5);
+    if (isKeyPressed(KEY_NSPIRE_5)) m |= BIT(BTN_5) | (s_altAction ? BIT(BTN_A) : 0u);
     if (isKeyPressed(KEY_NSPIRE_6)) m |= BIT(BTN_6);
     if (isKeyPressed(KEY_NSPIRE_7)) m |= BIT(BTN_7);
     if (isKeyPressed(KEY_NSPIRE_8)) m |= BIT(BTN_8);
@@ -41,7 +42,11 @@ static uint32_t sample_keys(void) {
     return m;
 }
 #else
-static uint32_t sample_keys(void) { return s_hostMask; }
+static uint32_t sample_keys(void) {
+    uint32_t m = s_hostMask;
+    if (s_altAction && (m & BIT(BTN_5))) m |= BIT(BTN_A);
+    return m;
+}
 #endif
 
 void input_init(void) {
@@ -92,4 +97,5 @@ uint32_t btn_press_tick(int b) { return s_pressTick[b]; }
 bool btn_repeat(int b) { return ((s_pressed | s_repeatFired) & BIT(b)) != 0; }
 bool any_pressed(void) { return s_pressed != 0; }
 void input_host_set(uint32_t mask) { s_hostMask = mask; }
+void input_set_alt_action(bool on) { s_altAction = on; }
 uint32_t input_mask(void) { return s_down; }

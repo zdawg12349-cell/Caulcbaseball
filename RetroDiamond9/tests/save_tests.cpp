@@ -104,6 +104,8 @@ TEST(save_sanitizes_out_of_range_settings) {
     g_settings.innings = 4;
     g_settings.quality = 7;
     g_settings.derbyOuts = 200;
+    g_settings.fieldArrows = 5;
+    g_settings.altAction = 9;
     SaveData d;
     save_encode(&d, 1);
     Settings s;
@@ -113,6 +115,8 @@ TEST(save_sanitizes_out_of_range_settings) {
     CHECK(s.innings == 9);
     CHECK(s.quality <= 2);
     CHECK_RANGE(s.derbyOuts, 3, 20);
+    CHECK(s.fieldArrows <= 1);
+    CHECK(s.altAction <= 1);
 }
 
 TEST(save_file_roundtrip_and_alternating_slots) {

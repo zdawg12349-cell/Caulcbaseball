@@ -32,6 +32,7 @@ struct GameConfig {
     int derbyOuts;        // HR Derby: outs per round
     int batterSlot;       // practice/derby: lineup slot of the user's batter
     int pitcherIdx;       // pitching practice: user's pitcher (0..2)
+    bool fieldArrows;     // user fielder arrows: false = camera-relative, true = field-relative (UP = to CF)
 };
 
 // ---------------------------------------------------------------- tuning per difficulty
@@ -53,7 +54,6 @@ struct DiffParams {
     float throwDelay;     // extra CPU throw decision time (s)
     float throwMistake;   // probability a CPU fielder picks a sub-optimal throw
 };
-const DiffParams *diff_params(int d);
 
 // ---------------------------------------------------------------- pitches
 enum PitchType { PITCH_FB = 0, PITCH_CB, PITCH_CH, PITCH_TYPES };
@@ -260,74 +260,14 @@ struct Game {
 
 extern Game g;
 
-// ---------------------------------------------------------------- module API
-// game.cpp
-void game_init(const GameConfig *cfg);
-void game_step(float dt);            // one fixed simulation step
-bool game_over(void);
-void game_restart(void);
-const char *phase_name(int ph);
-int game_batting_team(void);         // team index (0..7) batting
-int game_fielding_team(void);
-const PlayerData *game_current_batter(void);
-const PlayerData *game_current_pitcher(void);
-const char *game_batter_name(void);
-const char *game_pitcher_name(void);
-void game_set_banner(const char *a, const char *b, float t);
-void game_change_pitcher(int side, int idx);
-void game_place_defense(void);
-
-// pitching.cpp
-void pitch_setup(Pitch *p, int type, Vec3f target, const PlayerData *pitcher, float fatigue, float extraError,
-                 Rng *rng, float timeScale, int hand);
-Vec3f pitch_pos_at(const Pitch *p, float t);
-float pitch_fatigue(const PlayerData *pd, int pitches);
-float pitch_type_speed(const PlayerData *pd, int type, float fatigue);
-const char *pitch_name(int type);
-const char *pitch_short(int type);
-bool pitch_in_zone(Vec3f plate);
-
-// batting.cpp
-void swing_reset(Swing *s);
-void swing_resolve(Swing *s, const Pitch *p, const PlayerData *batter, bool lefty, bool user, int batMode,
-                   float pciX, float pciY, const DiffParams *dp, Rng *rng, float timeScale);
-Vec3f swing_launch_velocity(const Swing *s);
-const char *swing_timing_text(float err, float perfectWin);
-
-// fielding.cpp
-void fielding_reset_positions(void);
-void fielding_on_contact(void);
-void fielding_update(float dt);
-void fielding_assign(void);              // recompute chaser + base coverage
-int fielding_cover_fielder(int base);    // fielder assigned to a base (0..3)
-bool fielding_throw(int fi, int base);   // start a throw (returns false if not possible)
-int fielding_nearest_to_ball(int exclude);
-float fielding_throw_speed(const Fielder *f);
-float fielding_throw_speed_for(const Fielder *f, float dist);   // long throws lose speed
-float fielding_release_time(const Fielder *f, float dist);       // catch-to-release (crow hop on long throws)
-float fielding_throw_time(const Fielder *f, float dist);         // release + flight
-Vec3f fielding_ball_ground(void);
-void fielding_update_entities(float dt);
-
-// baserunning.cpp
-void runners_clear(void);
-void runners_setup_from_bases(void);     // after a play: create runners standing on occupied bases
-void runners_on_contact(bool flyBall);
-void runners_update(float dt);
-Vec3f runner_path_pos(float path);
-bool runners_all_stopped(void);
-int runner_at_base(int base);            // runner index standing on a base, or -1
-void runners_on_catch(void);             // fly ball caught: retouch logic
-void runners_on_landing(void);           // fly ball dropped: run
-void runners_user_advance(int dir);      // +1 advance, -1 retreat
-void runners_record_out(int ri, bool force);
-float runner_time_to(const Runner *r, int base);
-
-// ai.cpp
-void ai_choose_pitch(int *type, Vec3f *target);
-void ai_batter_decide(void);             // sets g.cpuWillSwing / g.cpuSwingTime / swing params
-int ai_choose_throw(int fi, float *margin);
-bool ai_runner_should_advance(const Runner *r);
-void ai_manage_pitcher(int side);
+// ---------------------------------------------------------------- module APIs
+// Declared in the per-module headers; included here so that code which works
+// with the shared Game state sees the whole gameplay API.
+#include "game.h"
+#include "pitching.h"
+#include "batting.h"
+#include "fielding.h"
+#include "baserunning.h"
+#include "ai.h"
 
 #endif

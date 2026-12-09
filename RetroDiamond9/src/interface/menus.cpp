@@ -1,5 +1,7 @@
-// RETRO DIAMOND 9 - app.cpp
-#include "app.h"
+// RETRO DIAMOND 9 - menus.cpp
+// Menus and screen flow (title, main menu, setup screens, teams, settings,
+// statistics, controls, pause/bullpen/box score, final screens, benchmark).
+#include "menus.h"
 #include "text.h"
 #include "hud.h"
 #include "scene.h"
@@ -58,7 +60,10 @@ int app_frame_cap(void) {
     return g_settings.frameCap == 0 ? 30 : (g_settings.frameCap == 1 ? 60 : 0);
 }
 
-void app_apply_settings(void) { r_set_quality(g_settings.quality); }
+void app_apply_settings(void) {
+    r_set_quality(g_settings.quality);
+    input_set_alt_action(g_settings.altAction != 0);
+}
 
 void app_init(void) {
     save_load();
@@ -88,18 +93,19 @@ static int lr(void) {
 
 static int wrapi(int v, int n) { return ((v % n) + n) % n; }
 
-static void draw_menu_item(int x, int y, int w, const char *label, const char *value, bool sel) {
+static void draw_menu_item(int x, int y, int w, const char *label, const char *value, bool sel, int h = 15) {
     if (sel) {
-        rast_fill_rect(x, y, w, 15, rgb565(28, 64, 140));
-        rast_fill_rect(x, y, 3, 15, COL_GOLD);
+        rast_fill_rect(x, y, w, h, rgb565(28, 64, 140));
+        rast_fill_rect(x, y, 3, h, COL_GOLD);
     } else {
-        rast_tint_rect(x, y, w, 15, COL_PANEL, 160);
+        rast_tint_rect(x, y, w, h, COL_PANEL, 160);
     }
-    text_draw(x + 8, y + 4, label, sel ? COL_WHITE : rgb565(200, 206, 220));
+    int ty = y + (h - 7) / 2;
+    text_draw(x + 8, ty, label, sel ? COL_WHITE : rgb565(200, 206, 220));
     if (value) {
         char buf[40];
         snprintf(buf, sizeof(buf), sel ? "} %s {" : "%s", value);
-        text_right(x + w - 6, y + 4, buf, sel ? COL_YELLOW : COL_SKY);
+        text_right(x + w - 6, ty, buf, sel ? COL_YELLOW : COL_SKY);
     }
 }
 
@@ -152,6 +158,7 @@ static void start_game_with(GameConfig *c) {
     c->batMode = g_settings.batMode;
     c->fieldAssist = g_settings.fieldAssist != 0;
     c->autoRun = g_settings.autoRun != 0;
+    c->fieldArrows = g_settings.fieldArrows != 0;
     game_init(c);
     s_inGame = true;
     s_statsRecorded = false;
@@ -332,25 +339,30 @@ static void step_teams(void) {
     if (btn_pressed(BTN_B) || btn_pressed(BTN_A)) go(SCR_MAIN);
 }
 
-#define SET_N 12
+enum SettingsRow {
+    S_DIFF = 0, S_INNINGS, S_BATMODE, S_ASSIST, S_AUTORUN, S_ARROWS, S_ACTION, S_QUALITY, S_LOWRES, S_FPS, S_CAP,
+    S_BENCH, S_RESET, S_BACK, SET_N
+};
 static void step_settings(void) {
     list_nav(SET_N);
     int d = lr();
     Settings *s = &g_settings;
     switch (s_sel) {
-    case 0: if (d) s->difficulty = (uint8_t)wrapi(s->difficulty + d, 3); s_diff = s->difficulty; break;
-    case 1: if (d) { static const int inn[4] = {3, 5, 7, 9}; int i = 0; while (i < 4 && inn[i] != s->innings) i++; s->innings = (uint8_t)inn[wrapi(i + d, 4)]; s_innings = s->innings; } break;
-    case 2: if (d) s->batMode ^= 1; break;
-    case 3: if (d) s->fieldAssist ^= 1; break;
-    case 4: if (d) s->autoRun ^= 1; break;
-    case 5: if (d) { s->quality = (uint8_t)wrapi(s->quality + d, 3); app_apply_settings(); } break;
-    case 6: if (d) s->lowRes ^= 1; break;
-    case 7: if (d) s->showFps ^= 1; break;
-    case 8: if (d) s->frameCap = (uint8_t)wrapi(s->frameCap + d, 3); break;
+    case S_DIFF: if (d) s->difficulty = (uint8_t)wrapi(s->difficulty + d, 3); s_diff = s->difficulty; break;
+    case S_INNINGS: if (d) { static const int inn[4] = {3, 5, 7, 9}; int i = 0; while (i < 4 && inn[i] != s->innings) i++; s->innings = (uint8_t)inn[wrapi(i + d, 4)]; s_innings = s->innings; } break;
+    case S_BATMODE: if (d) s->batMode ^= 1; break;
+    case S_ASSIST: if (d) s->fieldAssist ^= 1; break;
+    case S_AUTORUN: if (d) s->autoRun ^= 1; break;
+    case S_ARROWS: if (d) s->fieldArrows ^= 1; break;
+    case S_ACTION: if (d) { s->altAction ^= 1; app_apply_settings(); } break;
+    case S_QUALITY: if (d) { s->quality = (uint8_t)wrapi(s->quality + d, 3); app_apply_settings(); } break;
+    case S_LOWRES: if (d) s->lowRes ^= 1; break;
+    case S_FPS: if (d) s->showFps ^= 1; break;
+    case S_CAP: if (d) s->frameCap = (uint8_t)wrapi(s->frameCap + d, 3); break;
     default: break;
     }
     if (btn_pressed(BTN_A)) {
-        if (s_sel == 9) {
+        if (s_sel == S_BENCH) {
             // benchmark: CPU vs CPU game for 15 s with full rendering
             s_benchFrames = 0;
             s_benchSum = 0;
@@ -363,11 +375,11 @@ static void step_settings(void) {
             go(SCR_BENCH);
             return;
         }
-        if (s_sel == 10) {
+        if (s_sel == S_RESET) {
             memset(&g_stats, 0, sizeof(g_stats));
             save_write();
         }
-        if (s_sel == 11) {
+        if (s_sel == S_BACK) {
             save_write();
             go(SCR_MAIN);
         }
@@ -527,7 +539,7 @@ void app_step(float dt) {
     case SCR_FINAL: step_final(); break;
     case SCR_MODE_RESULT: if (btn_pressed(BTN_A) || btn_pressed(BTN_B)) { s_inGame = false; go(SCR_MAIN); } break;
     case SCR_BENCH: step_bench(dt); break;
-    case SCR_BENCH_RESULT: if (btn_pressed(BTN_A) || btn_pressed(BTN_B)) { s_inGame = false; app_apply_settings(); go(SCR_SETTINGS); s_sel = 9; } break;
+    case SCR_BENCH_RESULT: if (btn_pressed(BTN_A) || btn_pressed(BTN_B)) { s_inGame = false; app_apply_settings(); go(SCR_SETTINGS); s_sel = S_BENCH; } break;
     default: break;
     }
 }
@@ -666,17 +678,22 @@ static void draw_settings(void) {
     Settings *s = &g_settings;
     char inn[8];
     snprintf(inn, sizeof(inn), "%d", s->innings);
-    const char *labels[SET_N] = {"DIFFICULTY", "INNINGS", "BATTING", "FIELD ASSIST", "AUTO RUNNERS", "GRAPHICS",
-                                 "LOW-RES MODE", "SHOW FPS", "FRAME CAP", "RUN BENCHMARK", "RESET STATISTICS", "SAVE & BACK"};
+    const char *labels[SET_N] = {"DIFFICULTY", "INNINGS", "BATTING", "FIELD ASSIST", "AUTO RUNNERS",
+                                 "FIELDER ARROWS", "ACTION KEY", "GRAPHICS", "LOW-RES MODE", "SHOW FPS", "FRAME CAP",
+                                 "RUN BENCHMARK", "RESET STATISTICS", "SAVE & BACK"};
     const char *vals[SET_N] = {kDiffNames[s->difficulty], inn, s->batMode ? "ZONE" : "TIMING",
-                               s->fieldAssist ? "ON" : "OFF", s->autoRun ? "ON" : "OFF", kQualNames[s->quality],
-                               s->lowRes ? "ON" : "OFF", s->showFps ? "ON" : "OFF", kCapNames[s->frameCap], 0, 0, 0};
-    for (int i = 0; i < SET_N; i++) draw_menu_item(8, 30 + i * 16, 220, labels[i], vals[i], i == s_sel);
+                               s->fieldAssist ? "ON" : "OFF", s->autoRun ? "ON" : "OFF",
+                               s->fieldArrows ? "FIELD" : "CAMERA", s->altAction ? "ENTER + 5" : "ENTER",
+                               kQualNames[s->quality], s->lowRes ? "ON" : "OFF", s->showFps ? "ON" : "OFF",
+                               kCapNames[s->frameCap], 0, 0, 0};
+    for (int i = 0; i < SET_N; i++) draw_menu_item(8, 29 + i * 14, 220, labels[i], vals[i], i == s_sel, 13);
     static const char *kHelp[SET_N] = {
         "CPU SKILL: REACTIONS, CONTROL, ERRORS", "LENGTH OF EXHIBITION GAMES", "TIMING: AUTO AIM / ZONE: CURSOR",
-        "AUTO-RUN TO THE BALL, AUTO-THROW", "RUNNERS TAKE EXTRA BASES", "DETAIL: CROWD, TEXTURES, SKYLINE",
-        "RENDER 3D AT 160X120 (FASTER)", "FRAME RATE COUNTER", "LIMIT FRAME RATE (SAVES BATTERY)",
-        "15 S CPU GAME, REPORTS REAL FPS", "CLEAR CAREER STATISTICS", "WRITE SETTINGS TO THE SAVE FILE"};
+        "AUTO-RUN TO THE BALL, AUTO-THROW", "RUNNERS TAKE EXTRA BASES",
+        "CAMERA: UP = AWAY FROM VIEW. FIELD: UP = TO CENTER FIELD", "5 KEY ALSO SWINGS, PITCHES AND CONFIRMS",
+        "DETAIL: CROWD, TEXTURES, SKYLINE", "RENDER 3D AT 160X120 (FASTER)", "FRAME RATE COUNTER",
+        "LIMIT FRAME RATE (SAVES BATTERY)", "15 S CPU GAME, REPORTS REAL FPS", "CLEAR CAREER STATISTICS",
+        "WRITE SETTINGS TO THE SAVE FILE"};
     ui_panel(234, 30, 80, 60);
     // wrap help text into 3 lines of ~19 chars
     const char *h = kHelp[s_sel];
@@ -757,6 +774,7 @@ static void draw_controls(void) {
         {"UP / DOWN", "ALL RUNNERS ADVANCE / RETREAT"},
         {"ANYTIME", 0},
         {"TAB", "CHANGE CAMERA      ESC: PAUSE MENU"},
+        {"OPTIONS", "SETTINGS: 5 AS ENTER, FIELD ARROWS"},
     };
     int y = 34;
     for (unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {

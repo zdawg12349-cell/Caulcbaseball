@@ -5,7 +5,7 @@
 // bat-to-ball offset sets the launch angle, and both - with bat speed from the
 // power rating and pitch speed - determine the exit velocity. The result is a
 // launch vector fed into the ball physics; hit type is never rolled randomly.
-#include "game_state.h"
+#include "batting.h"
 
 #define SWING_CONTACT 0.20f
 

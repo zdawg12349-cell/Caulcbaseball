@@ -3,31 +3,12 @@
 #include <math.h>
 #include "../engine/renderer.h"
 #include "../entities/stadium.h"
+#include "../entities/baseball.h"
 #include "../gameplay/game_state.h"
 
 int scene_lod_bias(void) {
     int q = r_quality();
     return q == QUALITY_HIGH ? -1 : (q == QUALITY_LOW ? 1 : 0);
-}
-
-static void ground_ring(Vec3f c, float r, uint16_t col) {
-    Vec3x pts[8];
-    for (int i = 0; i < 8; i++) {
-        float a = i * (2.0f * PI_F / 8.0f);
-        pts[i] = v3x_from(v3(c.x + r * fsin(a), 0.03f, c.z + r * fcos(a)));
-    }
-    r_draw_poly(pts, 8, col, PF_GROUND | PF_NOFOG);
-}
-
-static void ball_shadow(Vec3f b) {
-    if (b.y < 0.3f || b.y > 150.0f) return;
-    float r = 0.35f + b.y * 0.004f;
-    Vec3x pts[6];
-    for (int i = 0; i < 6; i++) {
-        float a = i * (2.0f * PI_F / 6.0f);
-        pts[i] = v3x_from(v3(b.x + r * fsin(a), 0.03f, b.z + r * fcos(a)));
-    }
-    r_draw_poly(pts, 6, 0, PF_SHADOW);
 }
 
 // A player standing between a nearby camera and the plate (the umpire behind the
@@ -46,8 +27,7 @@ void scene_draw_game(const RenderTarget *rt) {
     int lod = scene_lod_bias();
     // landing marker (where a fly ball will come down)
     if (g.showLanding && g.phase == PH_LIVE && g.ballState == BS_BATTED) {
-        ground_ring(g.landingMark, 2.6f, rgb565(255, 230, 60));
-        ground_ring(g.landingMark, 1.6f, rgb565(200, 60, 40));
+        baseball_draw_landing_marker(g.landingMark);
     }
     // shadows
     for (int i = 0; i < NUM_FIELDERS; i++) player_draw_shadow(&g.f[i].ent);
@@ -56,7 +36,7 @@ void scene_draw_game(const RenderTarget *rt) {
     if (g.batter.visible) player_draw_shadow(&g.batter);
     bool umpVisible = !occludes_view(&g.umpire);
     if (umpVisible) player_draw_shadow(&g.umpire);
-    if (g.ballState != BS_HELD) ball_shadow(g.ball.pos);
+    if (g.ballState != BS_HELD) baseball_draw_shadow(g.ball.pos);
     stadium_draw_structures();
     // players
     for (int i = 0; i < NUM_FIELDERS; i++) player_draw(&g.f[i].ent, lod);
@@ -66,7 +46,7 @@ void scene_draw_game(const RenderTarget *rt) {
     if (umpVisible) player_draw(&g.umpire, lod);
     // ball
     bool showBall = !(g.ballState == BS_DEAD && g.ball.mode == BM_DEAD && g.homeRun == false && g.phase != PH_LIVE);
-    if (showBall) r_draw_ball(g.ball.pos, BALL_RADIUS);
+    if (showBall) baseball_draw(g.ball.pos, g.ballState != BS_HELD);
 }
 
 void scene_draw_flyover(const RenderTarget *rt, float t) {

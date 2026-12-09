@@ -2,7 +2,8 @@
 // Game flow state machine: pre-pitch -> windup -> pitch -> (call | live play)
 // -> result -> next batter / half inning / game over. Also owns the cameras
 // and the special-mode rules (HR Derby, batting/pitching practice).
-#include "game_state.h"
+#include "game.h"
+#include "../entities/baseball.h"
 #include "../entities/stadium.h"
 #include "../platform/input.h"
 #include "../platform/nspire_platform.h"
@@ -121,6 +122,7 @@ static void start_prepitch(void) {
 void game_place_defense(void) { fielding_reset_positions(); }
 
 void game_init(const GameConfig *cfg) {
+    baseball_trail_reset();
     memset(&g, 0, sizeof(g));
     g.cfg = *cfg;
     rng_seed(&g.rng, cfg->seed ? cfg->seed : 12345u);
@@ -904,5 +906,9 @@ void game_step(float dt) {
     }
     player_update(&g.umpire, dt);
     if (g.umpire.anim.clip == ANIM_UMP_STRIKE && anim_finished(&g.umpire.anim)) anim_play(&g.umpire.anim, ANIM_UMPIRE, 0.3f);
+    // motion trail behind a ball in flight (pitched, batted or thrown)
+    bool moving = (g.ballState == BS_PITCH || g.ballState == BS_BATTED || g.ballState == BS_THROWN) &&
+                  (g.ball.mode == BM_PITCH || g.ball.mode == BM_FREE) && !g.ball.onGround;
+    baseball_trail_update(g.ball.pos, moving);
     update_camera(dt);
 }

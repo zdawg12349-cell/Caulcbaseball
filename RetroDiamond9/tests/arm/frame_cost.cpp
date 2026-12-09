@@ -1,55 +1,118 @@
 // RETRO DIAMOND 9 - frame cost probe (ARM926 build under qemu-arm)
 //
-// usage: frame_cost <simSteps> <renderFrames> <quality 0-2> <lowRes 0/1> [stride]
+// Renders the scenarios a performance report needs (menus, empty stadium,
+// batting view, pitch in flight, ball in play/fielding, overview camera, each
+// graphics setting) through the real app_render(), and measures the cost of
+// simulation steps. Every measured region is bracketed by probe_on()/probe_off();
+// probe_scene() starts the next scenario. tools/arm_frame_cost.sh runs this
+// under qemu-arm with one instruction per translation block and the exec log on,
+// then counts the executed instructions between the probe addresses.
 //
-// Initializes the engine, starts the CPU-vs-CPU demo game, advances it by
-// simSteps fixed steps, then renders renderFrames frames through app_render()
-// (3D scene + HUD), with `stride` sim steps between frames (default 1). tools/arm_frame_cost.sh runs
-// it with different arguments under qemu's one-instruction-per-block exec log
-// and subtracts the runs, which yields the number of ARM instructions a frame
-// and a sim step execute. That is an instruction count, NOT a timing: the
-// real calculator adds cache misses and memory stalls on top.
+// The result is an INSTRUCTION COUNT, not a timing: the calculator adds cache
+// misses, SDRAM latency and the LCD transfer on top. See PERFORMANCE.md.
 #include "engine/renderer.h"
 #include "entities/player.h"
 #include "entities/stadium.h"
-#include "interface/app.h"
+#include "gameplay/game_state.h"
+#include "interface/menus.h"
 #include "platform/input.h"
 #include "platform/nspire_platform.h"
 #include "system/save.h"
 #include <stdio.h>
 #include <stdlib.h>
 
+volatile int g_probe;
+extern "C" __attribute__((noinline)) void probe_on(void) { g_probe = 1; }
+extern "C" __attribute__((noinline)) void probe_off(void) { g_probe = 2; }
+extern "C" __attribute__((noinline)) void probe_scene(void) { g_probe = 3; }
+
 static uint16_t s_full[320 * 240];
 static int32_t s_fullZ[320 * 240];
 static uint16_t s_low[160 * 120];
 static int32_t s_lowZ[160 * 120];
+static RenderTarget s_rtFull = {s_full, s_fullZ, 320, 240};
+static RenderTarget s_rtLow = {s_low, s_lowZ, 160, 120};
+static AppFrameInfo s_info = {30, 33.3f, 0};
+static int s_scene = 0;
+
+#define FRAMES 3
+
+static void scene(const char *name, int units, const char *unitName) {
+    probe_scene();
+    printf("scenario %d|%s|%d|%s\n", s_scene++, name, units, unitName);
+}
+
+static void measure_frames(const char *name, int quality, int lowRes) {
+    g_settings.quality = (uint8_t)quality;
+    g_settings.lowRes = (uint8_t)lowRes;
+    r_set_quality(quality);
+    char buf[96];
+    snprintf(buf, sizeof(buf), "%s (%s%s)", name, quality == 0 ? "LOW" : quality == 1 ? "MEDIUM" : "HIGH",
+             lowRes ? ", low-res" : "");
+    scene(buf, FRAMES, "frame");
+    for (int f = 0; f < FRAMES; f++) {
+        probe_on();
+        app_render(&s_rtFull, &s_rtLow, &s_info);
+        probe_off();
+    }
+}
+
+static void measure_steps(const char *name, int n) {
+    scene(name, n, "sim step");
+    for (int i = 0; i < n; i++) {
+        probe_on();
+        app_step(1.0f / 60.0f);
+        probe_off();
+    }
+}
+
+template <typename F> static bool advance_until(F cond, int maxSteps) {
+    for (int i = 0; i < maxSteps; i++) {
+        if (cond()) return true;
+        app_step(1.0f / 60.0f);
+    }
+    return cond();
+}
 
 int main(int argc, char **argv) {
-    int steps = argc > 1 ? atoi(argv[1]) : 120;
-    int frames = argc > 2 ? atoi(argv[2]) : 0;
-    int quality = argc > 3 ? atoi(argv[3]) : 1;
-    int lowRes = argc > 4 ? atoi(argv[4]) : 0;
-    int stride = argc > 5 ? atoi(argv[5]) : 1;
     plat_init(0, 0);
     input_init();
     r_init();
     stadium_build();
     player_model_init();
     settings_defaults(&g_settings);
-    g_settings.quality = (uint8_t)quality;
-    g_settings.lowRes = (uint8_t)lowRes;
-    app_start_demo_game(quality);
+
+    // menus over the empty-stadium flyover
+    app_goto(SCR_TITLE);
+    for (int i = 0; i < 30; i++) app_step(1.0f / 60.0f);
+    measure_frames("title screen, empty stadium flyover", 1, 0);
+    app_goto(SCR_MAIN);
+    measure_frames("main menu", 1, 0);
+
+    // CPU vs CPU game
+    app_start_demo_game(1);
     app_goto(SCR_GAME);
-    for (int i = 0; i < steps; i++) app_step(1.0f / 60.0f);
-    RenderTarget full = {s_full, s_fullZ, 320, 240};
-    RenderTarget low = {s_low, s_lowZ, 160, 120};
-    AppFrameInfo info = {30, 33.3f, 0};
-    uint32_t sum = 0;
-    for (int f = 0; f < frames; f++) {
-        app_render(&full, &low, &info);
-        for (int k = 0; k < stride; k++) app_step(1.0f / 60.0f);
-        sum += s_full[(f * 7919) % (320 * 240)];
+    advance_until([] { return g.phase == PH_PREPITCH && g.phaseTime > 0.8f; }, 60 * 30);
+    for (int q = 0; q <= 2; q++) measure_frames("batting view, pre-pitch", q, 0);
+    measure_frames("batting view, pre-pitch", 1, 1);
+    measure_frames("batting view, pre-pitch", 0, 1);
+    advance_until([] { return g.phase == PH_PITCH && g.phaseTime > 0.15f; }, 60 * 30);
+    measure_frames("pitch in flight", 1, 0);
+    measure_steps("simulation during a pitch", 10);
+    bool live = false;
+    for (int tries = 0; tries < 30 && !live; tries++) {
+        live = advance_until([] { return g.phase == PH_LIVE && g.playTime > 0.9f; }, 60 * 20);
     }
-    printf("steps %d frames %d quality %d lowres %d checksum %u\n", steps, frames, quality, lowRes, (unsigned)sum);
+    if (live) {
+        for (int q = 0; q <= 2; q++) measure_frames("ball in play, fielding camera", q, 0);
+        measure_frames("ball in play, fielding camera", 1, 1);
+        measure_steps("simulation during live play (fielding AI, runners)", 30);
+    }
+    g.camMode = CAM_OVERVIEW;
+    for (int i = 0; i < 90; i++) app_step(1.0f / 60.0f);
+    measure_frames("overview camera, full field", 1, 0);
+    measure_frames("overview camera, full field", 2, 0);
+    probe_scene();
+    printf("done live=%d\n", live ? 1 : 0);
     return 0;
 }

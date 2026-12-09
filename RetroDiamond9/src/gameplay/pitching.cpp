@@ -2,7 +2,7 @@
 // Pitch types, velocity, movement (constant break acceleration), location
 // error from control/fatigue/meter, and the exact flight equations used by
 // both the batter AI and the renderer.
-#include "game_state.h"
+#include "pitching.h"
 
 static const char *kPitchNames[PITCH_TYPES] = {"FASTBALL", "CURVEBALL", "CHANGEUP"};
 static const char *kPitchShort[PITCH_TYPES] = {"FB", "CB", "CH"};

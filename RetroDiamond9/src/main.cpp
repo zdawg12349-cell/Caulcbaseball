@@ -7,7 +7,7 @@
 #include "engine/renderer.h"
 #include "entities/stadium.h"
 #include "entities/player.h"
-#include "interface/app.h"
+#include "interface/menus.h"
 #include "platform/display.h"
 #include "platform/input.h"
 #include "platform/nspire_platform.h"
@@ -259,7 +259,7 @@ static int host_screenshots(void) {
     host_press(BTN_B);
     host_press(BTN_DOWN);               // SETTINGS
     host_press(BTN_A);
-    host_press(BTN_DOWN, 5);
+    host_press(BTN_DOWN, 7);            // GRAPHICS
     host_wait(5);
     host_shot("13_settings");
     host_press(BTN_B);

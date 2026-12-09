@@ -20,7 +20,7 @@ DIST_DIR   := dist
 
 SRCS       := $(shell find $(SRC_DIR) -name '*.cpp' | LC_ALL=C sort)
 GAME_SRCS  := $(filter-out $(SRC_DIR)/main.cpp,$(SRCS))
-TEST_SRCS  := $(shell find tests -name '*.cpp' 2>/dev/null | LC_ALL=C sort)
+TEST_SRCS  := $(sort $(wildcard tests/*.cpp))
 
 # ---------------------------------------------------------------- Ndless toolchain
 ifneq ($(NDLESS_SDK),)

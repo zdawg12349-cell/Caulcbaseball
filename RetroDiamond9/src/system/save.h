@@ -24,7 +24,9 @@ struct Settings {
     uint8_t frameCap;       // 0 = 30 fps, 1 = 60 fps, 2 = uncapped
     uint8_t lastAway, lastHome, userSide;   // team select memory; userSide 0 away,1 home,2 both,3 watch
     uint8_t derbyOuts;
-    uint8_t reserved[19];
+    uint8_t fieldArrows;    // 0 = camera-relative fielder movement, 1 = field-relative (UP = to center field)
+    uint8_t altAction;      // 1 = the 5 key also works as ENTER
+    uint8_t reserved[17];   // zero in older saves -> the defaults above
 };
 
 struct CareerStats {

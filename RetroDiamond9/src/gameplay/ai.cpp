@@ -3,7 +3,7 @@
 // selection, baserunning aggressiveness and bullpen management. Difficulty
 // changes these mechanics (reaction, perception noise, control, timing,
 // error rates), never the dice of the outcome itself.
-#include "game_state.h"
+#include "ai.h"
 #include "../entities/stadium.h"
 
 static const DiffParams kDiff[DIFF_COUNT] = {

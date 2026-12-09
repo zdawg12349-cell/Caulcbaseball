@@ -3,7 +3,7 @@
 // (0 = home, 1 = first, 2 = second, 3 = third, 4 = scored). Handles force
 // status, half-way leads on fly balls, tagging up and retouching after a
 // catch, scoring, and extra-base decisions (AI, or user overrides).
-#include "game_state.h"
+#include "baserunning.h"
 #include "../entities/stadium.h"
 
 Vec3f runner_path_pos(float path) {

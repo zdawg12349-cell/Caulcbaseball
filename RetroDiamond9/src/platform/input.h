@@ -39,6 +39,8 @@ bool btn_repeat(int b);          // pressed, or held with auto-repeat (menus)
 bool any_pressed(void);
 
 // Host/test injection: set the full button mask for the next poll
+// Control option: the 5 key also acts as ENTER (BTN_A)
+void input_set_alt_action(bool on);
 void input_host_set(uint32_t mask);
 uint32_t input_mask(void);
 

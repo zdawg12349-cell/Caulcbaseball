@@ -3,7 +3,7 @@
 // base coverage, catching (with rating/difficulty-based errors), throwing,
 // force outs, tag outs and retouch appeals. The user's fielder shares all of
 // this and only overrides movement/throw decisions.
-#include "game_state.h"
+#include "fielding.h"
 #include "../entities/stadium.h"
 #include "../platform/input.h"
 
@@ -492,7 +492,10 @@ static Vec3f seek_fast(const Fielder *f, Vec3f target) {
 }
 
 static Vec3f user_move_dir(bool *any) {
+    // "forward" is the camera's view direction on the ground, or (field-relative
+    // setting) always toward center field as seen from home plate
     float fx = g.cam.curTarget.x - g.cam.curPos.x, fz = g.cam.curTarget.z - g.cam.curPos.z;
+    if (g.cfg.fieldArrows) { fx = 0; fz = 1; }
     float l = fsqrt(fx * fx + fz * fz);
     if (l < 0.01f) { fx = 0; fz = 1; l = 1; }
     fx /= l;

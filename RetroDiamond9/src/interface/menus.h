@@ -1,9 +1,9 @@
-// RETRO DIAMOND 9 - app.h
+// RETRO DIAMOND 9 - menus.h
 // Top-level application flow: title, menus, setup screens, the game itself,
 // pause/bullpen/box score, end-of-game screens, statistics and the built-in
 // benchmark. main.cpp drives it with a fixed 60 Hz step and renders it.
-#ifndef RD9_APP_H
-#define RD9_APP_H
+#ifndef RD9_MENUS_H
+#define RD9_MENUS_H
 
 #include "../engine/rasterizer.h"
 

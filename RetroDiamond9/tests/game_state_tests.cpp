@@ -351,3 +351,39 @@ TEST(game_teams_have_valid_rosters) {
     }
     CHECK(hi - lo >= 3);
 }
+
+TEST(game_control_option_alt_action_key) {
+    input_init();
+    input_set_alt_action(false);
+    input_host_set(BIT(BTN_5));
+    input_poll();
+    CHECK(btn_pressed(BTN_5));
+    CHECK(!btn_pressed(BTN_A));
+    input_end_step();
+    input_host_set(0);
+    input_poll();
+    input_end_step();
+    input_set_alt_action(true);
+    input_host_set(BIT(BTN_5));
+    input_poll();
+    CHECK(btn_pressed(BTN_A));     // 5 now also works as ENTER
+    input_end_step();
+    input_host_set(0);
+    input_poll();
+    input_end_step();
+    input_set_alt_action(false);
+}
+
+TEST(game_control_option_field_relative_arrows_complete_game) {
+    test_engine_init();
+    GameConfig c = cfg_for(MODE_EXHIBITION, 6, 7, DIFF_NORMAL, 4040);
+    c.user[1] = true;
+    c.fieldArrows = true;
+    c.innings = 3;
+    PlayWatch w;
+    int swings, pitches;
+    long steps = run_user_game(&c, &w, &swings, &pitches);
+    CHECK(game_over());
+    CHECK(steps < kMaxSteps);
+    CHECK_EQ(w.timeouts, 0);
+}

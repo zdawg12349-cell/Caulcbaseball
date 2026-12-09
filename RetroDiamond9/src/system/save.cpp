@@ -53,6 +53,8 @@ static void sanitize(Settings *s) {
     if (s->lastHome > 7) s->lastHome = 1;
     if (s->userSide > 3) s->userSide = 1;
     if (s->derbyOuts < 3 || s->derbyOuts > 20) s->derbyOuts = 10;
+    if (s->fieldArrows > 1) s->fieldArrows = 0;
+    if (s->altAction > 1) s->altAction = 0;
 }
 
 void save_encode(SaveData *d, uint32_t seq) {
