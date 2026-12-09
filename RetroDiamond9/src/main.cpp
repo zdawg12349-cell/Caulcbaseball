@@ -244,6 +244,15 @@ static int host_screenshots(void) {
     host_until([] { return g.phase == PH_PREPITCH && g.phaseTime > 1.2f; }, 60 * 15);
     host_shot("11_low_res_mode");
     g_settings.lowRes = 0;
+    // graphics quality comparison (same moment, real settings path)
+    g_settings.quality = QUALITY_LOW;
+    app_apply_settings();
+    host_shot("24_graphics_low");
+    g_settings.quality = QUALITY_HIGH;
+    app_apply_settings();
+    host_shot("25_graphics_high");
+    g_settings.quality = QUALITY_MEDIUM;
+    app_apply_settings();
     // quit to menu
     host_press(BTN_B);
     host_press(BTN_UP);                 // wrap to QUIT TO MENU

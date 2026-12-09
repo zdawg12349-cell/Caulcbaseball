@@ -221,7 +221,34 @@ def parse_teams(path):
         for need in ("jersey", "pants", "cap", "accent"):
             if need not in t["colors"]:
                 raise AssetError("team %s missing color %s" % (t["abbr"], need))
+        for p in t["players"]:
+            check_player(t["abbr"], p)
     return teams
+
+
+RATINGS = ("con", "pow", "spd", "eye", "fld", "arm", "vel", "ctl", "mov", "sta")
+
+
+def check_player(abbr, p):
+    who = "team %s, %s" % (abbr, p["name"])
+    if p["pos"] not in POSITIONS:
+        raise AssetError("%s: unknown position %s" % (who, p["pos"]))
+    a = p["attrs"]
+    for k, v in a.items():
+        if k in RATINGS:
+            if not v.isdigit() or not 1 <= int(v) <= 99:
+                raise AssetError("%s: %s=%s must be 1..99" % (who, k, v))
+        elif k == "skin":
+            if v not in ("0", "1", "2", "3"):
+                raise AssetError("%s: skin=%s must be 0..3" % (who, v))
+        elif k == "B":
+            if v not in ("R", "L", "S"):
+                raise AssetError("%s: B=%s must be R, L or S" % (who, v))
+        elif k == "T":
+            if v not in ("R", "L"):
+                raise AssetError("%s: T=%s must be R or L" % (who, v))
+        else:
+            raise AssetError("%s: unknown attribute %s" % (who, k))
 
 
 POSITIONS = {"P": 1, "C": 2, "1B": 3, "2B": 4, "3B": 5, "SS": 6, "LF": 7, "CF": 8, "RF": 9, "SP": 1, "RP": 1}
@@ -311,10 +338,22 @@ def gen_model():
     return "".join(out)
 
 
+def check_clip_order(names):
+    """The clip table is indexed by enum AnimClip: the order must match."""
+    path = os.path.join(ROOT, "src", "animation", "animation.h")
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+    body = text[text.index("enum AnimClip"):text.index("ANIM_CLIP_COUNT")]
+    enum = [tok.split("=")[0].strip()[5:] for tok in body.split("{", 1)[1].split(",") if tok.strip()]
+    if enum != names:
+        raise AssetError("clips.anim order %s does not match enum AnimClip %s" % (names, enum))
+
+
 def main():
     check = "--check" in sys.argv
     os.makedirs(OUT, exist_ok=True)
     anim_src, names = gen_anims()
+    check_clip_order(names)
     outputs = {
         "font_data.h": gen_fonts(),
         "anim_data.h": anim_src,
