@@ -30,6 +30,8 @@ struct GameConfig {
     bool autoRun;         // baserunners decide by themselves (user can still override)
     uint32_t seed;
     int derbyOuts;        // HR Derby: outs per round
+    int batterSlot;       // practice/derby: lineup slot of the user's batter
+    int pitcherIdx;       // pitching practice: user's pitcher (0..2)
 };
 
 // ---------------------------------------------------------------- tuning per difficulty

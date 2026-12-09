@@ -133,6 +133,10 @@ void game_init(const GameConfig *cfg) {
         g.cfg.user[0] = false;     // CPU bats, user pitches
         g.cfg.user[1] = true;
     }
+    if (g.cfg.mode == MODE_HR_DERBY || g.cfg.mode == MODE_BAT_PRACTICE)
+        g.rules.batter[0] = (g.cfg.batterSlot >= 0 && g.cfg.batterSlot < 9) ? g.cfg.batterSlot : 3;
+    if (g.cfg.mode == MODE_PITCH_PRACTICE)
+        g.rules.curPitcher[1] = (g.cfg.pitcherIdx >= 0 && g.cfg.pitcherIdx < 3) ? g.cfg.pitcherIdx : 0;
     g.aim = v3(0, 2.5f, PLATE_Z);
     g.pciX = 0;
     g.pciY = 2.5f;
@@ -836,13 +840,20 @@ static void update_camera(float dt) {
         stiff = 3.5f;
     } else {
         bool pitchCam = mode == CAM_PITCHER || (mode == CAM_AUTO && g.userPitching && !g.userBatting);
-        if (pitchCam) {
+        if (pitchCam && g.phase == PH_PREPITCH) {
+            // aiming: tight shot of the zone from behind the mound
             pos = v3(1.5f, 12.0f, 84.0f);
             tgt = v3(0, 2.6f, 0);
-            fov = 15;
+            fov = 12;
+        } else if (pitchCam) {
+            // delivery: pull in over the pitcher's shoulder so the windup and
+            // the ball's whole flight are on screen
+            pos = v3(2.8f, 10.0f, 80.0f);
+            tgt = v3(0, 2.6f, 0);
+            fov = 30;
         } else {
             pos = v3(0, 7.5f, -16.0f);
-            tgt = v3(0, 3.5f, 40.0f);
+            tgt = v3(0, -0.5f, 40.0f);
             fov = 48;
         }
         stiff = 4.0f;
