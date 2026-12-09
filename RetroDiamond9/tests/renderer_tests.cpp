@@ -1,10 +1,14 @@
 // RETRO DIAMOND 9 - renderer tests (rasterizer, depth, clipping, scene, text)
 #include "test_framework.h"
+#include "engine/fastdiv.h"
 #include "engine/renderer.h"
+#include "entities/player.h"
 #include "entities/stadium.h"
 #include "interface/scene.h"
 #include "interface/text.h"
 #include "gameplay/game_state.h"
+#include <limits.h>
+#include <stdio.h>
 #include <string.h>
 
 static uint16_t s_col[320 * 240];
@@ -23,6 +27,107 @@ static int count_color(uint16_t c) {
     for (int i = 0; i < 320 * 240; i++) n += s_col[i] == c;
     return n;
 }
+
+// rd9_div64 must give exactly what the C operator gives (it replaced it in the
+// rasterizer, the projection and the clipper)
+TEST(render_fast_division_matches_c_division) {
+    int bad = 0;
+    const int64_t nums[] = {0, 1, -1, 7, -7, 65535, 65536, (1LL << 46), -(1LL << 46), 0x7FFFFFFFLL,
+                            0x80000000LL, -0x80000000LL, (1LL << 62) - 1, -(1LL << 62), 0x123456789ALL};
+    const int64_t dens[] = {1, -1, 2, 3, -3, 65536, 0x7FFFFFFFLL, -0x7FFFFFFFLL, 0x80000000LL,
+                            -0x80000000LL, (1LL << 40), 12345};
+    for (int64_t n : nums)
+        for (int64_t d : dens) bad += rd9_div64(n, d) != n / d;
+    // quotients right at the 31-bit boundary of the fast path
+    for (int64_t d = 1; d < 0x7FFFFFFFLL; d = d * 3 + 1)
+        for (int64_t q = 0x7FFFFFF0LL; q <= 0x80000002LL; q++)
+            for (int64_t r = 0; r < 3 && r < d; r++) {
+                int64_t n = q * d + r;
+                bad += rd9_div64(n, d) != n / d;
+                bad += rd9_div64(-n, d) != -n / d;
+                bad += rd9_div64(n, -d) != n / -d;
+            }
+    // random magnitudes and signs
+    uint64_t x = 0x9E3779B97F4A7C15ULL;
+    for (int i = 0; i < 200000; i++) {
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+        int64_t n = (int64_t)((x >> 1) >> (x & 63));
+        x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+        int64_t d = (int64_t)(x >> (30 + (x & 31)));
+        if (d == 0) d = 1;
+        if (x & (1ULL << 40)) n = -n;
+        if (x & (1ULL << 41)) d = -d;
+        bad += rd9_div64(n, d) != n / d;
+    }
+    CHECK_EQ(bad, 0);
+    // the projection reciprocal (checked exhaustively once; here: the near range,
+    // powers of two and a stride across everything)
+    bad = 0;
+    for (int64_t z = 65536; z < 65536 + 300000; z++) bad += rd9_recip46((int32_t)z) != (1LL << 46) / z;
+    for (int b = 16; b < 31; b++)
+        for (int64_t z = (1LL << b) - 3; z <= (1LL << b) + 3; z++)
+            if (z >= 65536) bad += rd9_recip46((int32_t)z) != (1LL << 46) / z;
+    for (int64_t z = 65536; z < 0x80000000LL; z += 7919) bad += rd9_recip46((int32_t)z) != (1LL << 46) / z;
+    CHECK_EQ(bad, 0);
+}
+
+// The bat joint comes before the right hand in the joint table; it must still be
+// built from this player's hand, wherever the player stands and whatever player
+// was updated before (regression: the bat once floated away from the batter).
+TEST(render_player_bat_stays_in_the_hands) {
+    Uniform u;
+    memset(&u, 0, sizeof(u));
+    PlayerEntity other, batter;
+    player_init(&other, v3(-150.0f, 0, 300.0f), 2.0f, &u, GEAR_GLOVE, false, ANIM_IDLE);
+    const Vec3f spots[] = {v3(0, 0, 0), v3(2.6f, 0, 0.3f), v3(-2.6f, 0, 0.3f), v3(120.0f, 0, 250.0f)};
+    for (int i = 0; i < 4; i++) {
+        player_init(&batter, spots[i], 1.57f * i, &u, GEAR_BAT | GEAR_HELMET, i == 2, ANIM_BAT_STANCE);
+        for (int f = 0; f < 3; f++) {
+            player_update(&other, 1.0f / 60.0f);
+            player_update(&batter, 1.0f / 60.0f);
+            Vec3f d = v3sub(batter.batKnob, batter.handR);
+            CHECK(v3len(d) < 0.5f);
+            CHECK(v3len(v3sub(batter.batTip, batter.batKnob)) > 2.0f);
+        }
+    }
+}
+
+// text_format replaced snprintf in the HUD: same output for what it supports
+// (the truncation cases are deliberate)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"
+TEST(render_text_format_matches_snprintf) {
+    char a[64], b[64];
+    int bad = 0;
+#define FMT_SAME(size, ...)                                                        \
+    do {                                                                           \
+        memset(a, 'x', sizeof(a));                                                 \
+        memset(b, 'x', sizeof(b));                                                 \
+        int ra = text_format(a, size, __VA_ARGS__), rb = snprintf(b, size, __VA_ARGS__); \
+        if (ra != rb || memcmp(a, b, sizeof(a)) != 0) bad++;                       \
+    } while (0)
+    const int ints[] = {0, 7, -7, 42, 100, -100, 12345, INT_MAX, INT_MIN};
+    for (int v : ints) {
+        FMT_SAME(64, "%d", v);
+        FMT_SAME(64, "%d-%d", v, -v / 3);
+        FMT_SAME(64, "PC %d", v);
+        FMT_SAME(64, "%5d|%-5d|%05d|%3d", v, v, v, v);
+        FMT_SAME(64, "%u", (unsigned)v);
+        FMT_SAME(4, "%d MPH", v);
+    }
+    FMT_SAME(64, "%c%d", '^', 9);
+    FMT_SAME(64, "%d. %.15s", 3, "Emmet Zephyr the Third");
+    FMT_SAME(64, "P: %.15s", "Vic");
+    FMT_SAME(64, "%d MPH %s", 92, "FB");
+    FMT_SAME(64, "STRIKE%% %d  PITCHES %d", 64, 33);
+    FMT_SAME(64, "%s OF THE %d%s", "MIDDLE", 3, "RD");
+    FMT_SAME(64, "%-2s|%4s|%c", "C", "ab", 'Z');
+    FMT_SAME(8, "%s", "a long string that is cut");
+    FMT_SAME(1, "%d", 5);
+#undef FMT_SAME
+    CHECK_EQ(bad, 0);
+}
+#pragma GCC diagnostic pop
 
 TEST(render_fill_rect_clips_to_target) {
     rast_set_target(&s_rt);

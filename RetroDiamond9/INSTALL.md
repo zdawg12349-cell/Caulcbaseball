@@ -58,7 +58,7 @@ On the Chromebook, download:
 
 1. **The game:** `RetroDiamond9.tns`, from this repository's `dist/` folder.
    On GitHub, open `RetroDiamond9/dist/RetroDiamond9.tns` and click the
-   download (raw) button. It's about 145 KB.
+   download (raw) button. It's about 150 KB.
 2. **Ndless:** the latest release from <https://ndless.me> (or the
    *Releases* page of <https://github.com/ndless-nspire/Ndless>). It comes as
    a `.zip`. Open it in the Chromebook's **Files** app and copy out:

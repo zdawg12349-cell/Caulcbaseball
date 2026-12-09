@@ -75,6 +75,72 @@ void text_right(int rx, int y, const char *s, uint16_t color, int font, int scal
     else text_draw(x, y, s, color, font, scale);
 }
 
+int text_format(char *buf, int size, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int n = 0;   // characters produced (written while they fit)
+    auto put = [&](char c) {
+        if (n < size - 1) buf[n] = c;
+        n++;
+    };
+    while (*fmt) {
+        char c = *fmt++;
+        if (c != '%') { put(c); continue; }
+        bool left = false, zero = false;
+        for (;; fmt++) {
+            if (*fmt == '-') left = true;
+            else if (*fmt == '0') zero = true;
+            else break;
+        }
+        int width = 0, prec = -1;
+        while (*fmt >= '0' && *fmt <= '9') width = width * 10 + (*fmt++ - '0');
+        if (*fmt == '.') {
+            fmt++;
+            prec = 0;
+            while (*fmt >= '0' && *fmt <= '9') prec = prec * 10 + (*fmt++ - '0');
+        }
+        char conv = *fmt ? *fmt++ : 0;
+        char tmp[12];
+        const char *str = tmp;
+        int len = 0;
+        bool neg = false;
+        if (conv == 'd' || conv == 'i' || conv == 'u') {
+            unsigned v;
+            if (conv == 'u') v = va_arg(ap, unsigned);
+            else {
+                int sv = va_arg(ap, int);
+                neg = sv < 0;
+                v = neg ? 0u - (unsigned)sv : (unsigned)sv;
+            }
+            char rev[12];
+            int k = 0;
+            do { rev[k++] = (char)('0' + v % 10); v /= 10; } while (v);
+            while (k) tmp[len++] = rev[--k];
+        } else if (conv == 'c') {
+            tmp[len++] = (char)va_arg(ap, int);
+        } else if (conv == 's') {
+            str = va_arg(ap, const char *);
+            if (!str) str = "(null)";
+            while (str[len] && (prec < 0 || len < prec)) len++;
+        } else if (conv == '%') {
+            tmp[len++] = '%';
+        } else {
+            continue;   // unsupported conversion: dropped
+        }
+        int body = len + (neg ? 1 : 0);
+        int pad = width > body ? width - body : 0;
+        bool zpad = zero && !left && conv != 's' && conv != 'c' && conv != '%';
+        if (!left && !zpad) for (int i = 0; i < pad; i++) put(' ');
+        if (neg) put('-');
+        if (zpad) for (int i = 0; i < pad; i++) put('0');
+        for (int i = 0; i < len; i++) put(str[i]);
+        if (left) for (int i = 0; i < pad; i++) put(' ');
+    }
+    if (size > 0) buf[n < size ? n : size - 1] = 0;
+    va_end(ap);
+    return n;
+}
+
 void text_printf(int x, int y, uint16_t color, int font, const char *fmt, ...) {
     char buf[96];
     va_list ap;

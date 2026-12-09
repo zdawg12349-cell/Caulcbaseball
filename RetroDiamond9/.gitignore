@@ -6,3 +6,4 @@ build/
 /rd9_host
 /rd9_tests
 __pycache__/
+/dist/*-debug.tns

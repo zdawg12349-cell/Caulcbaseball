@@ -39,14 +39,14 @@ static void draw_scorebug(void) {
         rast_fill_rect(x + 2, ry - 1, 34, 11, team_cap(team));
         rast_fill_rect(x + 2, ry - 1, 3, 11, team_col(team));
         text_draw(x + 8, ry + 1, team_get(team)->abbr, COL_WHITE);
-        snprintf(buf, sizeof(buf), "%d", r->score[t]);
+        text_format(buf, (int)sizeof(buf), "%d", r->score[t]);
         text_right(x + 56, ry + 1, buf, t == rules_batting(r) ? COL_YELLOW : COL_WHITE);
         if (t == rules_batting(r)) rast_fill_rect(x + 38, ry + 3, 2, 3, COL_YELLOW);
     }
     rast_vline(x + 60, y + 2, h - 4, rgb565(70, 84, 120));
     // inning
     if (g.cfg.mode == MODE_EXHIBITION) {
-        snprintf(buf, sizeof(buf), "%c%d", r->half == 0 ? '^' : '`', r->inning);
+        text_format(buf, (int)sizeof(buf), "%c%d", r->half == 0 ? '^' : '`', r->inning);
         text_draw(x + 64, y + 4, buf, COL_WHITE);
     } else {
         text_draw(x + 64, y + 4, g.cfg.mode == MODE_HR_DERBY ? "HRD" : (g.cfg.mode == MODE_BAT_PRACTICE ? "BP" : "PP"),
@@ -58,7 +58,7 @@ static void draw_scorebug(void) {
     ui_diamond(bx, by - 7, 4, r->bases[1] >= 0 ? COL_YELLOW : rgb565(80, 90, 110), r->bases[1] >= 0);   // 2B
     ui_diamond(bx - 7, by, 4, r->bases[2] >= 0 ? COL_YELLOW : rgb565(80, 90, 110), r->bases[2] >= 0);   // 3B
     // count and outs
-    snprintf(buf, sizeof(buf), "%d-%d", r->balls, r->strikes);
+    text_format(buf, (int)sizeof(buf), "%d-%d", r->balls, r->strikes);
     text_draw(x + 112, y + 4, buf, COL_WHITE);
     for (int i = 0; i < 2; i++) ui_dot(x + 116 + i * 8, y + 19, 2, i < r->outs ? COL_ORANGE : rgb565(70, 78, 96));
     text_draw(x + 133, y + 16, "O", COL_GRAY, FONT_SMALL);
@@ -72,19 +72,19 @@ static void draw_matchup(void) {
     const BatterStats &b = r->bat[bs][r->batter[bs]];
     char buf[48];
     ui_panel(0, 222, 320, 18);
-    snprintf(buf, sizeof(buf), "%d. %.15s", r->batter[bs] + 1, game_batter_name());
+    text_format(buf, (int)sizeof(buf), "%d. %.15s", r->batter[bs] + 1, game_batter_name());
     text_draw(4, 224, buf, COL_WHITE);
-    snprintf(buf, sizeof(buf), "%d-%d", b.h, b.ab);
+    text_format(buf, (int)sizeof(buf), "%d-%d", b.h, b.ab);
     text_draw(4, 232, buf, COL_GRAY, FONT_SMALL);
     if (b.hr) {
-        snprintf(buf, sizeof(buf), "%d HR", b.hr);
+        text_format(buf, (int)sizeof(buf), "%d HR", b.hr);
         text_draw(28, 232, buf, COL_GOLD, FONT_SMALL);
     }
     const PitcherStats &p = r->pit[fs][r->curPitcher[fs]];
-    snprintf(buf, sizeof(buf), "P: %.15s", game_pitcher_name());
+    text_format(buf, (int)sizeof(buf), "P: %.15s", game_pitcher_name());
     text_right(316, 224, buf, COL_WHITE);
     float fat = pitch_fatigue(game_current_pitcher(), p.pitches);
-    snprintf(buf, sizeof(buf), "PC %d", p.pitches);
+    text_format(buf, (int)sizeof(buf), "PC %d", p.pitches);
     text_right(316, 232, buf, COL_GRAY, FONT_SMALL);
     // stamina bar
     int sw = (int)(40.0f * (1.0f - fclamp(fat, 0.0f, 1.0f)));
@@ -151,9 +151,9 @@ static void draw_pitch_select(void) {
     for (int t = 0; t < PITCH_TYPES; t++) {
         bool sel = t == g.selPitch;
         if (sel) rast_fill_rect(x + 1, y + 2 + t * 13, 90, 12, rgb565(40, 70, 130));
-        snprintf(buf, sizeof(buf), "%d %s", t + 1, pitch_name(t));
+        text_format(buf, (int)sizeof(buf), "%d %s", t + 1, pitch_name(t));
         text_draw(x + 4, y + 4 + t * 13, buf, sel ? COL_YELLOW : COL_WHITE, FONT_SMALL);
-        snprintf(buf, sizeof(buf), "%d", (int)pitch_type_speed(pd, t, fat));
+        text_format(buf, (int)sizeof(buf), "%d", (int)pitch_type_speed(pd, t, fat));
         text_right(x + 88, y + 4 + t * 13, buf, COL_GRAY, FONT_SMALL);
     }
     if (g.phase == PH_PREPITCH) text_center(160, 206, "ARROWS: AIM   1-3: PITCH   ENTER: THROW", COL_WHITE, FONT_SMALL, 1, true);
@@ -176,7 +176,7 @@ static void draw_pitch_info(void) {
     if (!(g.phase == PH_PITCH || g.phase == PH_PITCH_END || (g.phase == PH_LIVE && g.playTime < 1.5f))) return;
     if (g.phase == PH_PITCH && g.phaseTime < 0.05f) return;
     char buf[32];
-    snprintf(buf, sizeof(buf), "%d MPH %s", (int)(g.pitch.mph + 0.5f), pitch_short(g.pitch.type));
+    text_format(buf, (int)sizeof(buf), "%d MPH %s", (int)(g.pitch.mph + 0.5f), pitch_short(g.pitch.type));
     ui_panel(236, 36, 80, 12);
     text_right(312, 39, buf, COL_WHITE);
 }
@@ -232,28 +232,28 @@ static void draw_mode_panel(void) {
     char buf[48];
     if (g.cfg.mode == MODE_HR_DERBY) {
         ui_panel(222, 4, 94, 28);
-        snprintf(buf, sizeof(buf), "HOME RUNS %d", p->derbyHR);
+        text_format(buf, (int)sizeof(buf), "HOME RUNS %d", p->derbyHR);
         text_draw(226, 7, buf, COL_GOLD);
-        snprintf(buf, sizeof(buf), "OUTS %d/%d  LONG %d", p->derbyOuts, g.cfg.derbyOuts, (int)p->longest);
+        text_format(buf, (int)sizeof(buf), "OUTS %d/%d  LONG %d", p->derbyOuts, g.cfg.derbyOuts, (int)p->longest);
         text_draw(226, 19, buf, COL_WHITE, FONT_SMALL);
     } else if (g.cfg.mode == MODE_BAT_PRACTICE) {
         ui_panel(206, 4, 110, 28);
         if (p->lastValid) {
-            snprintf(buf, sizeof(buf), "EV %d  LA %d", (int)p->lastExit, (int)p->lastLaunch);
+            text_format(buf, (int)sizeof(buf), "EV %d  LA %d", (int)p->lastExit, (int)p->lastLaunch);
             text_draw(210, 7, buf, COL_WHITE);
-            snprintf(buf, sizeof(buf), "DIST %d FT  BEST EV %d", (int)p->lastDist, (int)p->bestExit);
+            text_format(buf, (int)sizeof(buf), "DIST %d FT  BEST EV %d", (int)p->lastDist, (int)p->bestExit);
             text_draw(210, 19, buf, COL_GRAY, FONT_SMALL);
         } else {
             text_draw(210, 7, "BATTING PRACTICE", COL_GOLD);
-            snprintf(buf, sizeof(buf), "SWINGS %d  HR %d", p->swings, p->homers);
+            text_format(buf, (int)sizeof(buf), "SWINGS %d  HR %d", p->swings, p->homers);
             text_draw(210, 19, buf, COL_GRAY, FONT_SMALL);
         }
     } else if (g.cfg.mode == MODE_PITCH_PRACTICE) {
         ui_panel(206, 4, 110, 28);
         int tot = p->strikes + p->balls;
-        snprintf(buf, sizeof(buf), "K %d  BB %d  H %d", p->ks, p->walks, p->hitsAllowed);
+        text_format(buf, (int)sizeof(buf), "K %d  BB %d  H %d", p->ks, p->walks, p->hitsAllowed);
         text_draw(210, 7, buf, COL_WHITE);
-        snprintf(buf, sizeof(buf), "STRIKE%% %d  PITCHES %d", tot ? p->strikes * 100 / tot : 0, tot);
+        text_format(buf, (int)sizeof(buf), "STRIKE%% %d  PITCHES %d", tot ? p->strikes * 100 / tot : 0, tot);
         text_draw(210, 19, buf, COL_GRAY, FONT_SMALL);
     }
 }
@@ -265,7 +265,7 @@ static void draw_inning_break(void) {
     if (g.phase == PH_GAME_OVER) {
         text_center(160, 52, "FINAL", COL_GOLD, FONT_NORMAL, 2, true);
     } else {
-        snprintf(buf, sizeof(buf), "%s OF THE %d%s", r->half == 0 ? "MIDDLE" : "END", r->inning,
+        text_format(buf, (int)sizeof(buf), "%s OF THE %d%s", r->half == 0 ? "MIDDLE" : "END", r->inning,
                  r->inning == 1 ? "ST" : r->inning == 2 ? "ND" : r->inning == 3 ? "RD" : "TH");
         text_center(160, 52, buf, COL_WHITE, FONT_NORMAL, 2, true);
     }
@@ -278,7 +278,7 @@ static float s_camLabel = 0;
 
 void hud_draw_fps(int fps) {
     char buf[12];
-    snprintf(buf, sizeof(buf), "%d FPS", fps);
+    text_format(buf, (int)sizeof(buf), "%d FPS", fps);
     rast_fill_rect(276, 226 - 12, 42, 9, COL_BLACK);
     text_draw(278, 226 - 11, buf, fps >= 30 ? COL_GREEN : (fps >= 20 ? COL_YELLOW : COL_RED), FONT_SMALL);
 }

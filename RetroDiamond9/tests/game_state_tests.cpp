@@ -117,7 +117,7 @@ TEST(game_simulation_is_deterministic) {
 
 TEST(game_statistics_are_baseball_like) {
     test_engine_init();
-    int games = 16, runs = 0, hits = 0, ab = 0, k = 0, bb = 0, hr = 0;
+    int games = 16, runs = 0, hits = 0, ab = 0, k = 0, bb = 0, hr = 0, pitches = 0;
     for (int i = 0; i < games; i++) {
         GameConfig c = cfg_for(MODE_EXHIBITION, i % 8, (i + 3) % 8, DIFF_NORMAL, 9000 + i);
         PlayWatch w;
@@ -131,16 +131,18 @@ TEST(game_statistics_are_baseball_like) {
                 bb += g.rules.bat[t][j].bb;
                 hr += g.rules.bat[t][j].hr;
             }
+            for (int j = 0; j < 3; j++) pitches += g.rules.pit[t][j].pitches;
         }
     }
     double teamGames = games * 2.0;
-    printf("[runs/tm %.2f AVG %.3f K %.1f BB %.1f HR %.2f] ", runs / teamGames, (double)hits / ab, k / teamGames,
-           bb / teamGames, hr / teamGames);
+    printf("[runs/tm %.2f AVG %.3f K %.1f BB %.1f HR %.2f pitches/game %.0f] ", runs / teamGames, (double)hits / ab,
+           k / teamGames, bb / teamGames, hr / teamGames, (double)pitches / games);
     CHECK_RANGE(runs / teamGames, 2.0, 7.0);
     CHECK_RANGE((double)hits / ab, 0.200, 0.320);
     CHECK_RANGE(k / teamGames, 4.0, 13.0);
     CHECK_RANGE(bb / teamGames, 1.0, 6.0);
     CHECK_RANGE(hr / teamGames, 0.3, 2.5);
+    CHECK_RANGE((double)pitches / games, 120.0, 360.0);
 }
 
 TEST(game_difficulty_changes_outcomes) {

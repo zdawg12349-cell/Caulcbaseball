@@ -4,6 +4,7 @@
 // screen-space plane equations computed once per polygon (64-bit setup, 32-bit
 // inner loops). Pixel centers are sampled at (x+0.5, y+0.5).
 #include "rasterizer.h"
+#include "fastdiv.h"
 #include <string.h>
 
 RastStats g_rastStats;
@@ -132,7 +133,7 @@ void rast_polygon(const SVert *v, int n, uint16_t color, int flags, const Textur
         if (ey0 < iy0) ey0 = iy0;
         if (ey1 > iy1) ey1 = iy1;
         if (ey0 >= ey1) continue;
-        int32_t slope = (int32_t)(((int64_t)(b->x - a->x) << 16) / (b->y - a->y));
+        int32_t slope = (int32_t)rd9_div64((int64_t)(b->x - a->x) << 16, b->y - a->y);
         int32_t x = a->x + (int32_t)(((int64_t)slope * (((int32_t)ey0 << 16) + 0x8000 - a->y)) >> 16);
         for (int y = ey0; y < ey1; y++) {
             if (x < s_left[y]) s_left[y] = x;
@@ -164,17 +165,17 @@ void rast_polygon(const SVert *v, int n, uint16_t color, int flags, const Textur
         int64_t dX2 = (p2->x >> 12) - X0, dY2 = (p2->y >> 12) - Y0;
         if (depthTest) {
             int64_t q1 = (int64_t)p1->d - v[0].d, q2 = (int64_t)p2->d - v[0].d;
-            pd.a = ((q1 * dY2 - q2 * dY1) << 4) / bestDet;
-            pd.b = ((q2 * dX1 - q1 * dX2) << 4) / bestDet;
+            pd.a = rd9_div64((q1 * dY2 - q2 * dY1) << 4, bestDet);
+            pd.b = rd9_div64((q2 * dX1 - q1 * dX2) << 4, bestDet);
         }
         if (textured) {
             int64_t q1 = (int64_t)p1->u - v[0].u, q2 = (int64_t)p2->u - v[0].u;
-            pu.a = ((q1 * dY2 - q2 * dY1) << 4) / bestDet;
-            pu.b = ((q2 * dX1 - q1 * dX2) << 4) / bestDet;
+            pu.a = rd9_div64((q1 * dY2 - q2 * dY1) << 4, bestDet);
+            pu.b = rd9_div64((q2 * dX1 - q1 * dX2) << 4, bestDet);
             q1 = (int64_t)p1->v - v[0].v;
             q2 = (int64_t)p2->v - v[0].v;
-            pv.a = ((q1 * dY2 - q2 * dY1) << 4) / bestDet;
-            pv.b = ((q2 * dX1 - q1 * dX2) << 4) / bestDet;
+            pv.a = rd9_div64((q1 * dY2 - q2 * dY1) << 4, bestDet);
+            pv.b = rd9_div64((q2 * dX1 - q1 * dX2) << 4, bestDet);
         }
     }
     const int32_t dda = clamp32(pd.a);
@@ -247,9 +248,18 @@ void rast_darken_rect(int x, int y, int w, int h) {
 
 void rast_tint_rect(int x, int y, int w, int h, uint16_t c, int t) {
     if (!clip_rect(&x, &y, &w, &h)) return;
+    if (t <= 0) return;
+    if (t >= 256) { rast_fill_rect(x, y, w, h, c); return; }
+    // same arithmetic as rgb565_lerp(), with the tint color unpacked once
+    const int br = c >> 11, bg = (c >> 5) & 63, bb = c & 31;
     for (int j = 0; j < h; j++) {
         uint16_t *p = s_target->color + (y + j) * s_target->w + x;
-        for (int i = 0; i < w; i++) p[i] = rgb565_lerp(p[i], c, t);
+        for (int i = 0; i < w; i++) {
+            const int a = p[i];
+            const int ar = a >> 11, ag = (a >> 5) & 63, ab = a & 31;
+            p[i] = (uint16_t)(((ar + (((br - ar) * t) >> 8)) << 11) | ((ag + (((bg - ag) * t) >> 8)) << 5) |
+                              (ab + (((bb - ab) * t) >> 8)));
+        }
     }
 }
 

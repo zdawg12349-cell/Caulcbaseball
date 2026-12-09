@@ -1,5 +1,6 @@
 // RETRO DIAMOND 9 - renderer.cpp
 #include "renderer.h"
+#include "fastdiv.h"
 #include <string.h>
 
 RenderStats g_renderStats;
@@ -147,7 +148,7 @@ static inline int32_t clampi(int64_t v, int32_t lim) {
 
 static inline void project(const Vec3x &v, SVert *o) {
     fx z = v.z < s_near ? s_near : v.z;
-    int64_t inv = (1LL << 46) / z;   // == 2^30 / z_ft
+    int64_t inv = rd9_recip46(z);   // == (1 << 46) / z == 2^30 / z_ft
     int64_t xs = ((int64_t)v.x * inv) >> 30;
     int64_t ys = ((int64_t)v.y * inv) >> 30;
     o->x = s_cx + clampi(xs * s_f, 0x3FFFFFFF);
@@ -189,7 +190,7 @@ static int clip_poly(CV *in, int n, CV *tmp, int planes, CV **out) {
             if (da >= 0 && m < CLIP_MAX) dst[m++] = a;
             if ((da >= 0) != (db >= 0) && m < CLIP_MAX) {
                 int64_t den = da - db;
-                int64_t t = (da << 16) / den;   // 0..65536
+                int64_t t = rd9_div64(da << 16, den);   // 0..65536
                 CV r;
                 r.x = a.x + (fx)(((int64_t)(b.x - a.x) * t) >> 16);
                 r.y = a.y + (fx)(((int64_t)(b.y - a.y) * t) >> 16);
@@ -249,7 +250,7 @@ static void raster_out(SVert *sv, int n, uint16_t color, int flags, const Textur
                 const SVert &a = sv[i], &b = sv[(i + 1) % n];
                 int32_t ya = a.y, yb = b.y;
                 if ((yc >= ya && yc < yb) || (yc >= yb && yc < ya)) {
-                    int32_t x = a.x + (int32_t)(((int64_t)(b.x - a.x) * (yc - ya)) / (yb - ya));
+                    int32_t x = a.x + (int32_t)rd9_div64((int64_t)(b.x - a.x) * (yc - ya), yb - ya);
                     if (x < xl) xl = x;
                     if (x > xr) xr = x;
                 }
@@ -334,7 +335,8 @@ void r_draw_mesh(const Mesh *m) {
     for (int i = 0; i < nv; i++) {
         s_vv[i] = to_view(m->verts[i]);
         s_oc[i] = outcode(s_vv[i]);
-        if (!(s_oc[i] & OC_NEAR)) project(s_vv[i], &s_sv[i]);
+        // pre-projected vertices are only used by polygons that need no clipping
+        if (!(s_oc[i] & 0x1F)) project(s_vv[i], &s_sv[i]);
     }
     g_renderStats.vertsTransformed += nv;
     const bool texOn = s_quality >= QUALITY_HIGH;

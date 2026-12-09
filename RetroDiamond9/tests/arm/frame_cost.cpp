@@ -5,16 +5,19 @@
 // graphics setting) through the real app_render(), and measures the cost of
 // simulation steps. Every measured region is bracketed by probe_on()/probe_off();
 // probe_scene() starts the next scenario. tools/arm_frame_cost.sh runs this
-// under qemu-arm with one instruction per translation block and the exec log on,
-// then counts the executed instructions between the probe addresses.
+// under qemu-arm with the in_asm and exec logs on and counts the instructions
+// executed between the probe addresses (each executed basic block weighted by
+// its instruction count; this matches single-instruction tracing exactly).
 //
 // The result is an INSTRUCTION COUNT, not a timing: the calculator adds cache
 // misses, SDRAM latency and the LCD transfer on top. See PERFORMANCE.md.
+#include "engine/rasterizer.h"
 #include "engine/renderer.h"
 #include "entities/player.h"
 #include "entities/stadium.h"
 #include "gameplay/game_state.h"
 #include "interface/menus.h"
+#include "platform/display.h"
 #include "platform/input.h"
 #include "platform/nspire_platform.h"
 #include "system/save.h"
@@ -55,6 +58,14 @@ static void measure_frames(const char *name, int quality, int lowRes) {
         app_render(&s_rtFull, &s_rtLow, &s_info);
         probe_off();
     }
+#ifdef FRAME_COST_HOST
+    // host check build: show what each scenario renders (see tools/arm_frame_cost.sh)
+    char path[64];
+    snprintf(path, sizeof(path), "build/armcost/scene%02d.ppm", s_scene - 1);
+    display_save_ppm(s_full, path);
+    printf("    polys %u, pixels %u, meshes drawn %u, culled %u\n", (unsigned)g_rastStats.polys,
+           (unsigned)g_rastStats.pixels, (unsigned)g_renderStats.meshesDrawn, (unsigned)g_renderStats.meshesCulled);
+#endif
 }
 
 static void measure_steps(const char *name, int n) {
@@ -92,7 +103,12 @@ int main(int argc, char **argv) {
     // CPU vs CPU game
     app_start_demo_game(1);
     app_goto(SCR_GAME);
-    advance_until([] { return g.phase == PH_PREPITCH && g.phaseTime > 0.8f; }, 60 * 30);
+    // a pre-pitch moment with the camera settled behind the plate (after a ball in
+    // play it is still flying back from the field for a while)
+    advance_until([] {
+        return g.phase == PH_PREPITCH && g.phaseTime > 0.5f && v3len(v3sub(g.cam.curPos, g.cam.pos)) < 0.5f &&
+               v3len(v3sub(g.cam.curTarget, g.cam.target)) < 0.5f;
+    }, 60 * 120);
     for (int q = 0; q <= 2; q++) measure_frames("batting view, pre-pitch", q, 0);
     measure_frames("batting view, pre-pitch", 1, 1);
     measure_frames("batting view, pre-pitch", 0, 1);

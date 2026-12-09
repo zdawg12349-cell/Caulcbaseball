@@ -13,6 +13,7 @@ static uint8_t s_partCond[MODEL_PART_COUNT];
 static Vec3x s_partCenter[MODEL_PART_COUNT];
 static fx s_partHalf[MODEL_PART_COUNT][3];
 static Vec3x s_jointOff[MJ_COUNT];
+static uint8_t s_jointOrder[MJ_COUNT];   // evaluation order: every parent before its children
 static bool s_modelReady = false;
 
 static const uint16_t kSkin[4] = {0, 0, 0, 0};
@@ -43,6 +44,21 @@ void player_model_init(void) {
     }
     for (int j = 0; j < MJ_COUNT; j++)
         s_jointOff[j] = v3x(fx_from_float(kModelJoints[j].ox), fx_from_float(kModelJoints[j].oy), fx_from_float(kModelJoints[j].oz));
+    // The joint table follows the animation joint order, so a joint can come before
+    // its parent (the bat, held by the right hand). Evaluate parents first.
+    bool done[MJ_COUNT] = {};
+    int n = 0;
+    while (n < MJ_COUNT) {
+        int before = n;
+        for (int j = 0; j < MJ_COUNT; j++) {
+            int parent = kModelJoints[j].parent;
+            if (!done[j] && (parent < 0 || done[parent])) {
+                done[j] = true;
+                s_jointOrder[n++] = (uint8_t)j;
+            }
+        }
+        if (n == before) break;   // a cycle: cannot happen with the converter's checks
+    }
     s_modelReady = true;
 }
 
@@ -63,7 +79,8 @@ void player_init(PlayerEntity *p, Vec3f pos, float heading, const Uniform *u, ui
 // Joint matrices for the current pose (model root at origin + yaw/mirror applied)
 static void compute_joints(const PlayerEntity *p, Mat34 *J, const Mat34 *root) {
     const Pose &ps = p->anim.current;
-    for (int j = 0; j < MJ_COUNT; j++) {
+    for (int k = 0; k < MJ_COUNT; k++) {
+        const int j = s_jointOrder[k];
         Mat34 local;
         int a = kJointAnim[j];
         if (a >= 0) mat_rot_yxz(&local, ang_from_deg(ps.a[a][1]), ang_from_deg(ps.a[a][0]), ang_from_deg(ps.a[a][2]));
@@ -107,9 +124,14 @@ void player_update_skeleton(PlayerEntity *p) {
     float lift = p->anim.current.rootY > 0 ? p->anim.current.rootY : 0.0f;
     p->liftY = lift;
     float yOff = -fx_to_float(minY) + lift;
-    // 2) world joints
-    build_root(p, &root, yOff);
-    compute_joints(p, s_lastJ, &root);
+    // 2) world joints. mat_mul() adds translations exactly, so moving the root
+    //    only shifts every joint by the root translation: no second pass needed.
+    Vec3x T = v3x_from(v3(p->pos.x, p->pos.y + yOff, p->pos.z));
+    for (int j = 0; j < MJ_COUNT; j++) {
+        s_lastJ[j].t.x += T.x;
+        s_lastJ[j].t.y += T.y;
+        s_lastJ[j].t.z += T.z;
+    }
     memcpy(p->J, s_lastJ, sizeof(p->J));
     p->handR = to_f(mat_apply(&s_lastJ[MJ_RHAND], v3x(0, fx_from_float(-0.08f), 0)));
     p->handL = to_f(mat_apply(&s_lastJ[MJ_LHAND], v3x(0, fx_from_float(-0.12f), fx_from_float(0.12f))));

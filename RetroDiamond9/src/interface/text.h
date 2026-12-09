@@ -15,6 +15,10 @@ void text_shadow(int x, int y, const char *s, uint16_t color, int font = FONT_NO
 void text_center(int cx, int y, const char *s, uint16_t color, int font = FONT_NORMAL, int scale = 1, bool shadow = true);
 void text_right(int rx, int y, const char *s, uint16_t color, int font = FONT_NORMAL, int scale = 1, bool shadow = false);
 void text_printf(int x, int y, uint16_t color, int font, const char *fmt, ...);
+// Small snprintf for per-frame HUD text: %d %i %u %c %s %%, the '-' and '0'
+// flags, a width, and a precision for %s. Output matches snprintf for these;
+// newlib's full formatter costs thousands of instructions per call.
+int text_format(char *buf, int size, const char *fmt, ...);
 
 // UI helpers
 void ui_panel(int x, int y, int w, int h);                     // translucent dark panel with a border

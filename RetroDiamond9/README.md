@@ -18,7 +18,7 @@ models and art are original. Nothing comes from MLB or any licensed game.
 |---|---|
 | **Target** | TI-Nspire CX II (non-CAS). Should also run on CX II-T / CX II CAS, which run the same Ndless; untested there. |
 | **Needs** | [Ndless](https://github.com/ndless-nspire/Ndless) installed on the calculator (see [INSTALL.md](INSTALL.md) for supported OS versions) |
-| **File to transfer** | `dist/RetroDiamond9.tns` (one file, ~145 KB) |
+| **File to transfer** | `dist/RetroDiamond9.tns` (one file, ~150 KB) |
 | **Built with** | Official Ndless SDK (`nspire-g++` / GCC 14.2, `genzehn`, `make-prg`) |
 | **Device frame rate** | **UNTESTED**: no calculator was available. The game has a built-in benchmark; see [PERFORMANCE.md](PERFORMANCE.md) |
 
@@ -94,7 +94,7 @@ swinging, pitching and throwing can all be done from the number pad.
 field-relative movement (up always runs toward center field).
 
 With **FIELD ASSIST** on (the default) your fielder runs to the ball and
-throws by himself when you don't press anything. You can still take over at
+throws automatically when you don't press anything. You can still take over at
 any moment. With **AUTO RUNNERS** on, runners decide by themselves whether to
 take an extra base; **up**/**down** override them.
 
@@ -128,7 +128,7 @@ yellow and red target shows where the ball will land. Catch the ball, then
 throw with **1**/**2**/**3**/**4** (or **enter** for the smart choice).
 Force outs, tag outs and caught flies are all judged from real positions:
 - A force needs a fielder holding the ball on the base before the runner arrives.
-- A tag needs a fielder with the ball close to a runner who is off his base.
+- A tag needs a fielder with the ball close to a runner who is off base.
 - A fly caught before it bounces puts the batter out, and runners must tag up.
 
 **Winning.** After nine innings the team with more runs wins. A tie goes to
@@ -191,7 +191,7 @@ If the game feels slow on your calculator, try these steps in order:
 ## Teams
 
 Eight fictional clubs. Each has its own uniform colors, motto, team style, a
-nine-man lineup and three pitchers with individual ratings. Batters are rated
+nine-player lineup and three pitchers with individual ratings. Batters are rated
 for contact, power, speed, eye, fielding and arm; pitchers for velocity,
 control, movement and stamina. The ratings feed the actual simulation:
 - **Contact** and **power** change swing error and exit velocity.
@@ -257,7 +257,7 @@ The host build (`make host`, `make test`) needs only `g++` and `make`.
 make test
 ```
 
-The suite has 60 tests with about 1,350 checks, in `tests/`:
+The suite has 63 tests with 1,385 checks, in `tests/`:
 - **Rules** (`baseball_rules_tests.cpp`): count, walks with correct force
   logic, bases-loaded walks, strikeouts, fouls with two strikes, three-out
   half changes, the lineup cycle, end-of-game logic (home leads after the top
@@ -283,11 +283,21 @@ The suite has 60 tests with about 1,350 checks, in `tests/`:
   corrupt, truncated files.
 - **Renderer** (`renderer_tests.cpp`): clipping, color packing, polygon fill
   area, depth test, full-scene coverage at every quality level, cameras in
-  awkward spots, low-res upscaling, projection, text.
+  awkward spots, low-res upscaling, projection, text. It also checks:
+  - the fast division routines give exactly the C operator's results
+  - the HUD formatter matches `snprintf`
+  - the bat stays in the batter's hands wherever the batter stands
 
 `make test-arm` runs the same tests as ARM926 soft-float code under qemu. It
 catches CPU-specific problems such as `char` signedness, alignment and
-float-emulation differences.
+float-emulation differences, and it runs the ARM assembly path of the
+division routine. With the final code, all 63 tests and 1,385 checks pass
+there too.
+
+The simulated statistics differ slightly between the two builds (3.94 vs
+3.88 runs per team in the statistics test). Float rounding differs between
+a PC's FPU and the calculator's soft-float library. Each build is
+deterministic on its own.
 
 **Testing on the calculator:** play an exhibition game, then run
 **SETTINGS → RUN BENCHMARK** at each graphics level and note the numbers
@@ -311,8 +321,11 @@ float-emulation differences.
   infield fly rule, dropped third strikes, pinch hitters and defensive
   substitutions. Only pitchers can be changed (3 per team). The pitcher bats
   ninth (no designated hitter).
-- Compared with MLB, simulated games have somewhat low pitch counts (~190 per
-  game, few foul balls) and fewer double plays.
+- Compared with MLB, simulated games differ in a few ways:
+  - low pitch counts: about 170 per game for both teams together, against
+    roughly 290 in MLB, because there are few foul balls and few deep counts
+  - about half as many walks
+  - slightly fewer runs and fewer double plays
 - The two save files show up in My Documents as documents that can't be
   opened. That is how Ndless programs store data.
 - Two-player mode (YOU CONTROL: BOTH TEAMS) shares one keypad. Players take
@@ -325,7 +338,8 @@ README.md  INSTALL.md  PERFORMANCE.md  DESIGN.md  ASSETS.md  Makefile
 src/
   main.cpp                 fixed-timestep loop, frame cap, FPS measurement, host tools
   platform/                Ndless/host backends: timer, keypad, LCD
-  engine/                  fixed-point math, camera, 3D pipeline, rasterizer
+  engine/                  fixed-point math, exact fast division, camera,
+                           3D pipeline, rasterizer
   entities/                stadium, players (articulated models), baseball
   animation/               keyframe clips, blending, procedural run cycle
   gameplay/                rules, game flow, pitching, batting, physics,
@@ -335,7 +349,8 @@ src/
   generated/               C headers produced by tools/asset_converter.py
 assets/                    editable source data: teams, fonts, animations, model
 tests/                     host test suite (+ tests/arm: qemu helpers)
-tools/                     asset converter, SDK setup, screenshot/PPM tools
+tools/                     asset converter, SDK setup, screenshot/PPM tools,
+                           ARM instruction counter (arm_frame_cost.sh)
 docs/screenshots/          images generated by `make screenshots`
 dist/RetroDiamond9.tns     the calculator executable
 ```

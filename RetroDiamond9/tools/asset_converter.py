@@ -315,6 +315,17 @@ def gen_model():
     for j in order:
         if j not in joints:
             raise AssetError("player.model: missing joint %s" % j)
+    # The table follows the animation joint order (the bat comes before the hand
+    # holding it); player.cpp evaluates parents first, which needs a tree.
+    for j in order:
+        seen, cur = set(), j
+        while cur != "-":
+            if cur in seen:
+                raise AssetError("player.model: joint %s is part of a parent cycle" % j)
+            seen.add(cur)
+            if joints[cur][0] != "-" and joints[cur][0] not in joints:
+                raise AssetError("player.model: joint %s has unknown parent %s" % (cur, joints[cur][0]))
+            cur = joints[cur][0]
     mats = ["jersey", "pants", "cap", "accent", "skin", "shoe", "glove", "bat", "helmet", "gear", "hair"]
     out = [HEADER, "#ifndef RD9_MODEL_DATA_H\n#define RD9_MODEL_DATA_H\n\n"]
     out.append("enum ModelJoint { %s, MJ_COUNT };\n" % ", ".join("MJ_" + j.upper() for j in order))

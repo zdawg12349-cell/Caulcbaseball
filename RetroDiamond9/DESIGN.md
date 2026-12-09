@@ -99,6 +99,19 @@ sub-frame delay. Timing is precise even at 30 FPS.
    (`r_light_q14`) is precomputed into mesh colors, plus distance fog toward
    the horizon color.
 
+**Division.** The ARM926 has no divide instruction, and libgcc's general
+64-bit division costs several hundred instructions. That was about 22 % of a
+frame before `engine/fastdiv.h`. The hot divisions (edge slopes, plane
+gradients, clip parameters, shadow spans) now use `rd9_div64()`, a
+CLZ-normalized shift-subtract loop over the significant quotient bits (an
+8-instruction ARM loop). It returns exactly what `/` returns for every input.
+The per-vertex `2^46 / z` of the projection has its own routine,
+`rd9_recip46()`: a 256-entry table plus two Newton steps, then a
+multiply-and-compare correction. It was checked against `/` for all 2^31
+possible inputs. Only vertices that a polygon can use without clipping are
+projected up front. A test checks both routines, and the screenshots came out
+bit-identical after each change.
+
 **Rasterizer (`rasterizer.cpp`).**
 - **Spans:** polygons are walked into per-row span tables.
 - **Depth:** stored as **1/z** (linear in screen space) in a 32-bit buffer,
@@ -178,15 +191,21 @@ until then.
 **Running** is procedural: the stride frequency and arm swing follow the
 player's real ground speed, so runners and fielders never slide.
 
-**Joint matrices** are cached per frame in world space. Hand and bat-tip
-positions come from the same skeleton, so the ball, glove and bat line up
-with the animation.
+**Joint matrices** are computed once per simulation step, in world space.
+Joints are evaluated parents-first: the joint table follows the animation
+order, in which the bat comes before the hand that holds it. One pass with the
+root at the origin grounds the feet. World positions are then that result
+shifted by the root translation, which is exact because translations add
+exactly in fixed point. Hand and bat-tip positions come from the same
+skeleton, so the ball, glove and bat line up with the animation.
 
 ## 6. Gameplay (`gameplay/`)
 
 All gameplay runs at a fixed 60 Hz. It is **deterministic** for a given seed:
 the tests replay identical games, and the AI predicts ball paths by running
-the same integrator ahead of time.
+the same integrator ahead of time. Determinism holds within one build. The
+PC and calculator builds round floats slightly differently (hardware FPU vs
+soft float), so the same seed gives slightly different games on each.
 
 **Rules (`baseball_rules.cpp`).** Pure bookkeeping, unit-tested on its own:
 - count, outs, half innings, the lineup
@@ -207,8 +226,8 @@ the same integrator ahead of time.
   mound: tight on the zone while aiming, then pulled in over the pitcher's
   shoulder for the delivery), fielding (follows the ball), overview (high
   behind home) and an orbit between innings. All transitions are exponentially
-  smoothed. If the umpire stands between the camera and the plate, he isn't
-  drawn.
+  smoothed. If the umpire stands between the camera and the plate, the umpire
+  isn't drawn.
 
 **Pitching (`pitching.cpp`).**
 - **Flight:** each pitch flies with constant acceleration: gravity, break and
@@ -217,7 +236,8 @@ the same integrator ahead of time.
   - **Fastball:** ride (+11 ft/s² lift).
   - **Curveball:** −13 ft/s² drop and glove-side sweep, scaled by the
     movement rating.
-  - **Changeup:** 10–12 mph slower, with arm-side fade.
+  - **Changeup:** 86 % of fastball speed (about 12–14 mph slower), with
+    arm-side fade. The curveball is thrown at 81 %.
 - **Location error:** a Gaussian spread. It grows with lower control, with
   fatigue (pitch count against stamina) and with the meter error (user) or
   difficulty (CPU).
@@ -253,7 +273,7 @@ dice roll.
 **Fielding (`fielding.cpp`).**
 - **Home spots** per position.
 - **Chaser:** after contact every fielder computes the earliest point where
-  he can intercept the predicted path, counting reaction time, speed and
+  it can intercept the predicted path, counting reaction time, speed and
   reach (catch height ≤ 7.4 ft). The fastest becomes the chaser, with
   hysteresis so it doesn't flip-flop.
 - **Coverage:** others cover bases by rule (who covers 2nd on a ball hit up
@@ -265,7 +285,7 @@ dice roll.
 - **Outs:**
   - **force:** fielder with the ball within 2.8 ft of the base before the
     runner arrives
-  - **tag:** within 3.2 ft of a runner off his base
+  - **tag:** within 3.2 ft of a runner who is off base
   - **appeal:** on a runner who must retouch after a catch
 
 **Baserunning (`baserunning.cpp`).**
@@ -292,10 +312,17 @@ values are listed in README.md.
 - **Runners:** advance by comparing times with jitter.
 - **Bullpen:** CPU managers change tired pitchers.
 
-**Calibration.** CPU-vs-CPU on Normal produces about 4–4.8 runs per team per
-game, a .245–.265 batting average, ~8.5 strikeouts and ~1 home run per team
-per game, close to modern MLB. `game_statistics_are_baseball_like` keeps it
-there.
+**Calibration.** Over the test suite's batch of CPU-vs-CPU games on Normal,
+the PC build averaged:
+- 3.9 runs per team per game
+- a .244 batting average
+- 8.8 strikeouts, 1.6 walks and 1.3 home runs per team per game
+
+The calculator build under qemu: 3.9 runs, .239, 8.7 K, 1.6 BB, 1.3 HR.
+Strikeouts, home runs and batting average are close to modern MLB. Runs are
+somewhat lower, and walks are about half the MLB rate.
+`game_statistics_are_baseball_like` fails if these drift outside broad
+ranges (runs 2–7, average .200–.320, and so on).
 
 ## 7. Interface (`interface/`)
 
@@ -314,7 +341,10 @@ there.
     score, camera label, FPS counter.
 - **`scoreboard.cpp`:** line score, box score pages, and the stadium
   scoreboard texture.
-- **`text.cpp`:** two original bitmap fonts (5×7, 3×5), drop shadows and panels.
+- **`text.cpp`:** two original bitmap fonts (5×7, 3×5), drop shadows and
+  panels. `text_format()` is a small `snprintf` for the HUD's per-frame text
+  (newlib's formatter costs thousands of instructions per call); a test checks
+  that its output matches `snprintf`.
 
 ## 8. Saving (`system/save.cpp`)
 
